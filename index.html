@@ -34,6 +34,18 @@
           Mục tiêu calo/ngày
           <input type="number" id="memberGoal" min="500" max="6000" step="50" value="2000" required>
         </label>
+        <label>
+          Mục tiêu cá nhân
+          <select id="memberMode">
+            <option value="maintain">Duy trì năng lượng</option>
+            <option value="reduce">Giảm nhẹ calo</option>
+            <option value="gain">Tăng năng lượng</option>
+          </select>
+        </label>
+        <label>
+          Sở thích món ăn
+          <input type="text" id="memberPreferences" placeholder="Ví dụ: gà, cá, sữa, rau...">
+        </label>
         <button type="submit">Thêm thành viên</button>
       </form>
 
@@ -92,6 +104,30 @@
         <span id="summaryDate"></span>
       </div>
       <div id="dailySummary" class="summary-grid"></div>
+    </section>
+
+    <section class="panel suggestion-panel">
+      <div class="section-title">
+        <h2>Gợi ý thực đơn</h2>
+        <span id="suggestionHint">Theo sở thích và calo còn lại</span>
+      </div>
+      <div class="suggestion-controls">
+        <label>
+          Thành viên
+          <select id="suggestionMember"></select>
+        </label>
+        <label>
+          Bữa cần gợi ý
+          <select id="suggestionMealType">
+            <option value="Sáng">Sáng</option>
+            <option value="Trưa">Trưa</option>
+            <option value="Tối">Tối</option>
+            <option value="Phụ">Phụ</option>
+          </select>
+        </label>
+      </div>
+      <div id="suggestionSummary" class="suggestion-summary"></div>
+      <div id="suggestionsList" class="suggestions-list"></div>
     </section>
 
     <section class="panel chart-panel">

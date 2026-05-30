@@ -129,6 +129,10 @@ label {
   grid-column: 1 / -1;
 }
 
+.suggestion-panel {
+  grid-column: 2;
+}
+
 .section-title {
   display: flex;
   align-items: center;
@@ -163,7 +167,8 @@ label {
 }
 
 .members-list,
-.meals-list {
+.meals-list,
+.suggestions-list {
   display: grid;
   gap: 10px;
   margin-top: 16px;
@@ -171,7 +176,8 @@ label {
 
 .member-card,
 .meal-row,
-.summary-card {
+.summary-card,
+.suggestion-card {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fbfcfb;
@@ -194,6 +200,22 @@ label {
 .muted {
   color: var(--muted);
   font-size: 13px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tag {
+  border-radius: 999px;
+  background: #edf3ef;
+  color: var(--primary-dark);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 8px;
 }
 
 .meal-row {
@@ -263,6 +285,47 @@ label {
   font-size: 12px;
 }
 
+.suggestion-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.suggestion-summary {
+  border-left: 4px solid var(--primary);
+  color: var(--muted);
+  margin-top: 14px;
+  padding: 4px 0 4px 12px;
+}
+
+.suggestion-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 14px;
+}
+
+.suggestion-card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.suggestion-score {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.secondary-button {
+  align-self: center;
+  background: #2e5f8a;
+  white-space: nowrap;
+}
+
+.secondary-button:hover {
+  background: #214865;
+}
+
 canvas {
   display: block;
   width: 100%;
@@ -304,6 +367,7 @@ canvas {
   }
 
   .members-panel,
+  .suggestion-panel,
   .chart-panel {
     grid-column: auto;
     grid-row: auto;
@@ -329,5 +393,14 @@ canvas {
 
   .meal-row {
     grid-template-columns: 1fr;
+  }
+
+  .suggestion-controls,
+  .suggestion-card {
+    grid-template-columns: 1fr;
+  }
+
+  .secondary-button {
+    width: 100%;
   }
 }

@@ -1,4 +1,36 @@
 const STORAGE_KEY = "familyNutritionApp";
+const MEAL_TARGETS = {
+  "Sáng": 0.25,
+  "Trưa": 0.35,
+  "Tối": 0.3,
+  "Phụ": 0.1
+};
+const MODE_FACTORS = {
+  reduce: 0.9,
+  maintain: 1,
+  gain: 1.1
+};
+const MODE_LABELS = {
+  reduce: "Giảm nhẹ calo",
+  maintain: "Duy trì năng lượng",
+  gain: "Tăng năng lượng"
+};
+const FOOD_LIBRARY = [
+  { food: "Yến mạch sữa chuối", type: "Sáng", calories: 420, protein: 17, carbs: 68, fat: 9, tags: ["sữa", "chuối", "yến mạch", "ngọt"] },
+  { food: "Bánh mì trứng rau củ", type: "Sáng", calories: 390, protein: 18, carbs: 45, fat: 15, tags: ["trứng", "rau", "bánh mì"] },
+  { food: "Phở bò phần nhỏ", type: "Sáng", calories: 460, protein: 27, carbs: 58, fat: 12, tags: ["bò", "phở", "nước"] },
+  { food: "Cơm gà luộc rau xanh", type: "Trưa", calories: 620, protein: 39, carbs: 78, fat: 16, tags: ["gà", "cơm", "rau"] },
+  { food: "Cơm cá hồi đậu que", type: "Trưa", calories: 680, protein: 36, carbs: 74, fat: 25, tags: ["cá", "cá hồi", "cơm", "rau"] },
+  { food: "Bún thịt nạc rau sống", type: "Trưa", calories: 560, protein: 31, carbs: 70, fat: 15, tags: ["thịt", "bún", "rau"] },
+  { food: "Cơm đậu hũ sốt cà", type: "Trưa", calories: 520, protein: 23, carbs: 72, fat: 14, tags: ["đậu hũ", "chay", "cơm", "rau"] },
+  { food: "Cháo gà nấm", type: "Tối", calories: 430, protein: 25, carbs: 55, fat: 11, tags: ["gà", "cháo", "nấm", "nhẹ"] },
+  { food: "Miến cá rau cải", type: "Tối", calories: 470, protein: 30, carbs: 58, fat: 12, tags: ["cá", "miến", "rau", "nhẹ"] },
+  { food: "Salad ức gà khoai lang", type: "Tối", calories: 500, protein: 38, carbs: 48, fat: 15, tags: ["gà", "salad", "khoai", "rau"] },
+  { food: "Sữa chua trái cây", type: "Phụ", calories: 210, protein: 9, carbs: 32, fat: 5, tags: ["sữa", "trái cây", "ngọt"] },
+  { food: "Sinh tố bơ sữa", type: "Phụ", calories: 290, protein: 8, carbs: 30, fat: 15, tags: ["bơ", "sữa", "sinh tố"] },
+  { food: "Chuối và hạt điều", type: "Phụ", calories: 240, protein: 6, carbs: 31, fat: 11, tags: ["chuối", "hạt", "ngọt"] },
+  { food: "Trứng luộc và sữa", type: "Phụ", calories: 230, protein: 17, carbs: 12, fat: 12, tags: ["trứng", "sữa"] }
+];
 
 const state = loadState();
 const elements = {
@@ -6,6 +38,8 @@ const elements = {
   memberForm: document.querySelector("#memberForm"),
   memberName: document.querySelector("#memberName"),
   memberGoal: document.querySelector("#memberGoal"),
+  memberMode: document.querySelector("#memberMode"),
+  memberPreferences: document.querySelector("#memberPreferences"),
   membersList: document.querySelector("#membersList"),
   memberCount: document.querySelector("#memberCount"),
   mealForm: document.querySelector("#mealForm"),
@@ -20,6 +54,10 @@ const elements = {
   mealsList: document.querySelector("#mealsList"),
   dailySummary: document.querySelector("#dailySummary"),
   summaryDate: document.querySelector("#summaryDate"),
+  suggestionMember: document.querySelector("#suggestionMember"),
+  suggestionMealType: document.querySelector("#suggestionMealType"),
+  suggestionSummary: document.querySelector("#suggestionSummary"),
+  suggestionsList: document.querySelector("#suggestionsList"),
   chartMember: document.querySelector("#chartMember"),
   weeklyChart: document.querySelector("#weeklyChart"),
   chartLegend: document.querySelector("#chartLegend")
@@ -27,11 +65,13 @@ const elements = {
 
 if (!state.members.length) {
   state.members = [
-    { id: crypto.randomUUID(), name: "Người lớn", goal: 2000 },
-    { id: crypto.randomUUID(), name: "Trẻ em", goal: 1500 }
+    { id: crypto.randomUUID(), name: "Người lớn", goal: 2000, mode: "maintain", preferences: "gà, cá, rau" },
+    { id: crypto.randomUUID(), name: "Trẻ em", goal: 1500, mode: "maintain", preferences: "trứng, sữa, trái cây" }
   ];
   saveState();
 }
+
+migrateMembers();
 
 elements.selectedDate.value = formatDate(new Date());
 bindEvents();
@@ -48,11 +88,14 @@ function bindEvents() {
     state.members.push({
       id: crypto.randomUUID(),
       name,
-      goal
+      goal,
+      mode: elements.memberMode.value,
+      preferences: elements.memberPreferences.value.trim()
     });
 
     elements.memberForm.reset();
     elements.memberGoal.value = 2000;
+    elements.memberMode.value = "maintain";
     saveState();
     render();
   });
@@ -85,6 +128,8 @@ function bindEvents() {
 
   elements.selectedDate.addEventListener("change", render);
   elements.chartMember.addEventListener("change", drawWeeklyChart);
+  elements.suggestionMember.addEventListener("change", renderSuggestions);
+  elements.suggestionMealType.addEventListener("change", renderSuggestions);
 }
 
 function render() {
@@ -92,6 +137,7 @@ function render() {
   renderMemberOptions();
   renderMeals();
   renderSummary();
+  renderSuggestions();
   drawWeeklyChart();
 }
 
@@ -107,7 +153,8 @@ function renderMembers() {
     <article class="member-card">
       <div>
         <strong>${escapeHtml(member.name)}</strong>
-        <span class="muted">${formatNumber(member.goal)} calo/ngày</span>
+        <span class="muted">${formatNumber(getAdjustedGoal(member))} calo/ngày · ${escapeHtml(MODE_LABELS[member.mode] || MODE_LABELS.maintain)}</span>
+        ${renderPreferenceTags(member.preferences)}
       </div>
       <button class="icon-button" type="button" title="Xóa thành viên" data-remove-member="${member.id}">×</button>
     </article>
@@ -127,11 +174,13 @@ function renderMembers() {
 function renderMemberOptions() {
   const selectedMealMember = elements.mealMember.value;
   const selectedChartMember = elements.chartMember.value || "all";
+  const selectedSuggestionMember = elements.suggestionMember.value;
   const options = state.members.map((member) => (
     `<option value="${member.id}">${escapeHtml(member.name)}</option>`
   )).join("");
 
   elements.mealMember.innerHTML = options;
+  elements.suggestionMember.innerHTML = options;
   elements.chartMember.innerHTML = [
     `<option value="all">Tất cả thành viên</option>`,
     ...state.members.map((member) => `<option value="${member.id}">${escapeHtml(member.name)}</option>`)
@@ -145,9 +194,15 @@ function renderMemberOptions() {
     elements.chartMember.value = selectedChartMember;
   }
 
+  if (state.members.some((member) => member.id === selectedSuggestionMember)) {
+    elements.suggestionMember.value = selectedSuggestionMember;
+  }
+
   elements.mealForm.querySelectorAll("input, select, button").forEach((control) => {
     control.disabled = state.members.length === 0;
   });
+  elements.suggestionMember.disabled = state.members.length === 0;
+  elements.suggestionMealType.disabled = state.members.length === 0;
 }
 
 function renderMeals() {
@@ -198,8 +253,9 @@ function renderSummary() {
 
   const summaries = state.members.map((member) => {
     const totals = sumMeals(getMealsForDate(elements.selectedDate.value, member.id));
-    const percent = member.goal > 0 ? Math.min((totals.calories / member.goal) * 100, 130) : 0;
-    const label = `${formatNumber(totals.calories)} / ${formatNumber(member.goal)} calo`;
+    const adjustedGoal = getAdjustedGoal(member);
+    const percent = adjustedGoal > 0 ? Math.min((totals.calories / adjustedGoal) * 100, 130) : 0;
+    const label = `${formatNumber(totals.calories)} / ${formatNumber(adjustedGoal)} calo`;
 
     return `
       <article class="summary-card">
@@ -218,6 +274,74 @@ function renderSummary() {
   }).join("");
 
   elements.dailySummary.innerHTML = summaries;
+}
+
+function renderSuggestions() {
+  if (!state.members.length) {
+    elements.suggestionSummary.innerHTML = "";
+    elements.suggestionsList.innerHTML = `<div class="empty">Thêm thành viên để nhận gợi ý thực đơn.</div>`;
+    return;
+  }
+
+  const member = getMember(elements.suggestionMember.value) || state.members[0];
+  const mealType = elements.suggestionMealType.value || "Sáng";
+  const totals = sumMeals(getMealsForDate(elements.selectedDate.value, member.id));
+  const adjustedGoal = getAdjustedGoal(member);
+  const remaining = Math.max(adjustedGoal - totals.calories, 0);
+  const mealTarget = Math.max(150, Math.round(adjustedGoal * (MEAL_TARGETS[mealType] || 0.25)));
+  const targetCalories = remaining > 0 ? Math.min(mealTarget, remaining) : mealTarget;
+  const suggestions = getMealSuggestions(member, mealType, targetCalories);
+
+  elements.suggestionSummary.innerHTML = `
+    <strong>${escapeHtml(member.name)}</strong> còn khoảng
+    <strong>${formatNumber(remaining)} calo</strong> trong ngày.
+    Bữa ${escapeHtml(mealType)} nên ở mức khoảng
+    <strong>${formatNumber(targetCalories)} calo</strong>.
+  `;
+
+  if (!suggestions.length) {
+    elements.suggestionsList.innerHTML = `<div class="empty">Chưa có món phù hợp trong thư viện mẫu.</div>`;
+    return;
+  }
+
+  elements.suggestionsList.innerHTML = suggestions.map((item, index) => `
+    <article class="suggestion-card">
+      <div>
+        <div class="suggestion-score">Gợi ý ${index + 1} · phù hợp ${item.score}%</div>
+        <h3>${escapeHtml(item.food)}</h3>
+        <div class="meal-meta">
+          <span>${formatNumber(item.calories)} calo</span>
+          <span>Đạm ${formatNumber(item.protein)}g</span>
+          <span>Carb ${formatNumber(item.carbs)}g</span>
+          <span>Béo ${formatNumber(item.fat)}g</span>
+        </div>
+        ${renderPreferenceTags(item.tags.join(", "))}
+      </div>
+      <button class="secondary-button" type="button" data-add-suggestion="${item.food}">Thêm món</button>
+    </article>
+  `).join("");
+
+  elements.suggestionsList.querySelectorAll("[data-add-suggestion]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const suggestion = suggestions.find((item) => item.food === button.dataset.addSuggestion);
+      if (!suggestion) return;
+
+      state.meals.push({
+        id: crypto.randomUUID(),
+        memberId: member.id,
+        date: elements.selectedDate.value,
+        type: mealType,
+        food: suggestion.food,
+        calories: suggestion.calories,
+        protein: suggestion.protein,
+        carbs: suggestion.carbs,
+        fat: suggestion.fat
+      });
+
+      saveState();
+      render();
+    });
+  });
 }
 
 function drawWeeklyChart() {
@@ -288,6 +412,52 @@ function drawWeeklyChart() {
   elements.chartLegend.textContent = `Tổng calo từ ${formatDisplayDate(days[0])} đến ${formatDisplayDate(days[6])}`;
 }
 
+function getMealSuggestions(member, mealType, targetCalories) {
+  const preferences = parsePreferences(member.preferences);
+  return FOOD_LIBRARY
+    .filter((item) => item.type === mealType)
+    .map((item) => {
+      const calorieDiff = Math.abs(item.calories - targetCalories);
+      const calorieScore = Math.max(0, 55 - (calorieDiff / Math.max(targetCalories, 1)) * 55);
+      const matchedTags = item.tags.filter((tag) => preferences.includes(normalizeText(tag)));
+      const preferenceScore = preferences.length ? Math.min(35, matchedTags.length * 18) : 16;
+      const proteinScore = item.protein >= 15 ? 10 : 5;
+
+      return {
+        ...item,
+        score: Math.round(Math.min(100, calorieScore + preferenceScore + proteinScore))
+      };
+    })
+    .sort((a, b) => b.score - a.score || Math.abs(a.calories - targetCalories) - Math.abs(b.calories - targetCalories))
+    .slice(0, 3);
+}
+
+function getAdjustedGoal(member) {
+  const factor = MODE_FACTORS[member.mode] || MODE_FACTORS.maintain;
+  return Math.round(member.goal * factor);
+}
+
+function parsePreferences(value) {
+  return String(value || "")
+    .split(",")
+    .map((item) => normalizeText(item))
+    .filter(Boolean);
+}
+
+function renderPreferenceTags(value) {
+  const tags = String(value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+
+  if (!tags.length) {
+    return `<div class="tags"><span class="tag">Chưa có sở thích</span></div>`;
+  }
+
+  return `<div class="tags">${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>`;
+}
+
 function getMealsForDate(date, memberId = null) {
   return state.meals.filter((meal) => {
     const sameDate = meal.date === date;
@@ -320,6 +490,27 @@ function getWeekDays(dateString) {
 
 function getMember(id) {
   return state.members.find((member) => member.id === id);
+}
+
+function migrateMembers() {
+  let changed = false;
+  state.members = state.members.map((member) => {
+    const nextMember = {
+      ...member,
+      mode: member.mode || "maintain",
+      preferences: member.preferences || ""
+    };
+
+    if (nextMember.mode !== member.mode || nextMember.preferences !== member.preferences) {
+      changed = true;
+    }
+
+    return nextMember;
+  });
+
+  if (changed) {
+    saveState();
+  }
 }
 
 function loadState() {
@@ -366,6 +557,10 @@ function formatDisplayDate(dateString) {
 
 function dayLabel(date) {
   return ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][date.getDay()];
+}
+
+function normalizeText(value) {
+  return String(value || "").trim().toLowerCase();
 }
 
 function roundedRect(ctx, x, y, width, height, radius) {
