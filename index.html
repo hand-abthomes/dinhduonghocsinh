@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý dinh dưỡng gia đình</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">Gia đình</p>
+      <h1>Quản lý dinh dưỡng</h1>
+    </div>
+    <div class="date-control">
+      <label for="selectedDate">Ngày</label>
+      <input type="date" id="selectedDate">
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel members-panel">
+      <div class="section-title">
+        <h2>Thành viên</h2>
+        <span id="memberCount">0 người</span>
+      </div>
+
+      <form id="memberForm" class="stacked-form">
+        <label>
+          Tên thành viên
+          <input type="text" id="memberName" placeholder="Ví dụ: Mẹ, Nam..." required>
+        </label>
+        <label>
+          Mục tiêu calo/ngày
+          <input type="number" id="memberGoal" min="500" max="6000" step="50" value="2000" required>
+        </label>
+        <button type="submit">Thêm thành viên</button>
+      </form>
+
+      <div id="membersList" class="members-list"></div>
+    </section>
+
+    <section class="panel meal-panel">
+      <div class="section-title">
+        <h2>Nhập bữa ăn</h2>
+        <span id="mealCount">0 món</span>
+      </div>
+
+      <form id="mealForm" class="meal-form">
+        <label>
+          Thành viên
+          <select id="mealMember" required></select>
+        </label>
+        <label>
+          Bữa
+          <select id="mealType" required>
+            <option value="Sáng">Sáng</option>
+            <option value="Trưa">Trưa</option>
+            <option value="Tối">Tối</option>
+            <option value="Phụ">Phụ</option>
+          </select>
+        </label>
+        <label class="wide">
+          Món ăn
+          <input type="text" id="foodName" placeholder="Ví dụ: Cơm gà, sữa chua..." required>
+        </label>
+        <label>
+          Calo
+          <input type="number" id="calories" min="0" step="1" required>
+        </label>
+        <label>
+          Đạm (g)
+          <input type="number" id="protein" min="0" step="0.1" required>
+        </label>
+        <label>
+          Carb (g)
+          <input type="number" id="carbs" min="0" step="0.1" required>
+        </label>
+        <label>
+          Béo (g)
+          <input type="number" id="fat" min="0" step="0.1" required>
+        </label>
+        <button type="submit" class="wide">Lưu bữa ăn</button>
+      </form>
+
+      <div id="mealsList" class="meals-list"></div>
+    </section>
+
+    <section class="panel summary-panel">
+      <div class="section-title">
+        <h2>Tổng trong ngày</h2>
+        <span id="summaryDate"></span>
+      </div>
+      <div id="dailySummary" class="summary-grid"></div>
+    </section>
+
+    <section class="panel chart-panel">
+      <div class="section-title">
+        <h2>Biểu đồ tuần</h2>
+        <select id="chartMember"></select>
+      </div>
+      <canvas id="weeklyChart" width="900" height="340" aria-label="Biểu đồ calo theo tuần"></canvas>
+      <div id="chartLegend" class="chart-legend"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
