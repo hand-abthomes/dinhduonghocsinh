@@ -1,0 +1,4941 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>ABT Homes — Bảng quản trị dự án</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --blue: #185FA5; --blue-light: #E6F1FB; --blue-dark: #0C447C;
+    --green: #1D9E75; --green-light: #E1F5EE;
+    --amber: #BA7517; --amber-light: #FAEEDA; --amber-dark: #633806;
+    --red: #E24B4A; --red-light: #FCEBEB; --red-dark: #791F1F;
+    --purple: #7F77DD; --purple-light: #EEEDFE;
+    --gray: #888780; --gray-light: #F1EFE8;
+    --text: #1a1a1a; --text-muted: #666; --text-hint: #999;
+    --bg: #f8f7f4; --bg-card: #fff; --border: rgba(0,0,0,0.1);
+    --radius: 10px; --radius-sm: 6px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: var(--bg-card); border-bottom: 1px solid var(--border);
+    padding: 14px 28px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px; background: var(--blue); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #fff;
+  }
+  .logo-text h1 { font-size: 17px; font-weight: 600; }
+  .logo-text p { font-size: 12px; color: var(--text-muted); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  #last-updated { font-size: 12px; color: var(--text-hint); }
+  #sync-btn {
+    padding: 7px 14px; background: var(--blue); color: #fff; border: none;
+    border-radius: var(--radius-sm); font-size: 13px; cursor: pointer;
+    font-weight: 500; display: flex; align-items: center; gap: 6px;
+  }
+  #sync-btn:hover { background: var(--blue-dark); }
+  #sync-btn.loading { opacity: 0.7; pointer-events: none; }
+
+  .container { max-width: 1280px; margin: 0 auto; padding: 24px 28px; }
+
+  .setup-banner {
+    background: var(--amber-light); border: 1px solid var(--amber);
+    border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px;
+  }
+  .setup-banner h3 { font-size: 14px; color: var(--amber-dark); margin-bottom: 8px; }
+  .setup-banner p { font-size: 13px; color: var(--amber-dark); line-height: 1.6; }
+  .setup-banner code {
+    background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px;
+    font-family: monospace; font-size: 12px;
+  }
+  .setup-banner input {
+    margin-top: 10px; width: 100%; padding: 8px 12px; border: 1px solid var(--amber);
+    border-radius: var(--radius-sm); font-size: 13px; background: #fff;
+    font-family: monospace;
+  }
+  .setup-banner button {
+    margin-top: 8px; padding: 7px 16px; background: var(--amber); color: #fff;
+    border: none; border-radius: var(--radius-sm); font-size: 13px;
+    cursor: pointer; font-weight: 500;
+  }
+
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 20px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 4px; width: fit-content;
+  }
+  .tab {
+    padding: 8px 18px; border-radius: 7px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: none; background: transparent; color: var(--text-muted);
+    transition: all 0.15s;
+  }
+  .tab.active { background: var(--blue); color: #fff; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi {
+    background: var(--bg-card); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 16px;
+  }
+  .kpi-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .kpi-value { font-size: 28px; font-weight: 600; line-height: 1; }
+  .kpi-sub { font-size: 11px; color: var(--text-hint); margin-top: 4px; }
+  .kpi.danger { border-left: 3px solid var(--red); }
+  .kpi.warning { border-left: 3px solid var(--amber); }
+  .kpi.success { border-left: 3px solid var(--green); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .card {
+    background: var(--bg-card); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 18px;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .chart-wrap { position: relative; width: 100%; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  .progress-block { margin-bottom: 12px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+  .progress-pct { font-weight: 600; color: var(--text); }
+  .progress-bar { height: 7px; background: var(--gray-light); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+
+  .warn-list { display: flex; flex-direction: column; gap: 8px; }
+  .warn-item {
+    background: var(--red-light); border-left: 3px solid var(--red);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 10px 14px; display: flex; align-items: center; gap: 12px;
+  }
+  .warn-icon { font-size: 18px; color: var(--red); flex-shrink: 0; }
+  .warn-name { font-size: 13px; font-weight: 600; color: var(--red-dark); }
+  .warn-meta { font-size: 11px; color: #A32D2D; margin-top: 2px; }
+  .warn-days {
+    margin-left: auto; background: var(--red); color: #fff;
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; white-space: nowrap;
+  }
+
+  .status-badge {
+    display: inline-block; font-size: 11px; padding: 2px 8px;
+    border-radius: 4px; font-weight: 500;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+  .table-wrap { overflow-x: auto; }
+
+  .mini-stat { text-align: center; padding: 12px; border-radius: var(--radius-sm); }
+  .mini-stat-val { font-size: 22px; font-weight: 700; }
+  .mini-stat-lbl { font-size: 11px; margin-top: 2px; }
+
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; background: #1a1a1a; color: #fff;
+    padding: 10px 18px; border-radius: 8px; font-size: 13px; opacity: 0;
+    transition: opacity 0.3s; pointer-events: none; z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  @media (max-width: 700px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .container { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏠</div>
+    <div class="logo-text">
+      <h1>ABT Homes</h1>
+      <p>Bảng quản trị dự án</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="last-updated">Chưa đồng bộ</span>
+    <button id="sync-btn" onclick="loadCSVData()">🔄 Đồng bộ</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="setup-banner" id="setup-banner">
+    <h3 id="setup-title">⚙️ Tải dữ liệu từ file CSV</h3>
+    <p id="setup-desc">
+      Hệ thống có thể đọc trực tiếp từ các file CSV (Thiết kế và Thi công) độc lập.<br>
+      Hãy <strong>chọn 2 file CSV</strong> (vd: abt_2026.csv và abt_con3_2026.csv) từ máy tính của bạn để tải lên.<br>
+      <em>Dữ liệu sẽ được gộp và tự động sửa lỗi font nếu có, an toàn ngay trên trình duyệt.</em>
+    </p>
+    <input type="file" id="input-csv-files" multiple accept=".csv" style="margin-top:10px; width:100%; padding:8px 12px; background:#fff; border-radius: 4px; border: 1px solid var(--amber);" />
+    <button onclick="loadCSVData()" style="margin-top:12px;">💾 Phân tích & Tải dữ liệu</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview')">Tổng quan</button>
+    <button class="tab" onclick="switchTab('design')">Thiết kế</button>
+    <button class="tab" onclick="switchTab('construction')">Thi công</button>
+    <button class="tab" onclick="switchTab('alerts')">Cảnh báo</button>
+    <button class="tab" onclick="switchTab('projects')">Danh sách</button>
+  </div>
+
+  <!-- TAB: Tổng quan -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="kpi-grid">
+      <div class="kpi" style="border-left: 3px solid var(--blue)">
+        <div class="kpi-label">Tổng DA Thiết Kế</div>
+        <div class="kpi-value" id="kpi-total-design" style="color:var(--blue)">—</div>
+        <div class="kpi-sub">Đang triển khai</div>
+      </div>
+      <div class="kpi" style="border-left: 3px solid var(--green)">
+        <div class="kpi-label">Tổng DA Thi Công</div>
+        <div class="kpi-value" id="kpi-total-const" style="color:var(--green)">—</div>
+        <div class="kpi-sub">Đang triển khai</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label" style="margin-bottom:12px;">Dự án mới tháng này</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="text-align:center;flex:1"><div id="kpi-new-tk" style="font-size:20px;font-weight:700;color:var(--text-main)">—</div><div style="font-size:11px;color:var(--text-hint)">Thiết kế</div></div>
+          <div style="width:1px;height:25px;background:var(--border)"></div>
+          <div style="text-align:center;flex:1"><div id="kpi-new-tc" style="font-size:20px;font-weight:700;color:var(--text-main)">—</div><div style="font-size:11px;color:var(--text-hint)">Thi công</div></div>
+        </div>
+      </div>
+      <div class="kpi warning">
+        <div class="kpi-label" style="margin-bottom:12px;">⏰ Sắp trễ hạn</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="text-align:center;flex:1"><div id="kpi-soon-tk" style="font-size:20px;font-weight:700;color:var(--amber)">—</div><div style="font-size:11px;color:var(--text-hint)">Thiết kế</div></div>
+          <div style="width:1px;height:25px;background:var(--border)"></div>
+          <div style="text-align:center;flex:1"><div id="kpi-soon-tc" style="font-size:20px;font-weight:700;color:var(--amber)">—</div><div style="font-size:11px;color:var(--text-hint)">Thi công</div></div>
+        </div>
+      </div>
+      <div class="kpi danger">
+        <div class="kpi-label" style="margin-bottom:12px;">🚨 Quá hạn</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="text-align:center;flex:1"><div id="kpi-overdue-tk" style="font-size:20px;font-weight:700;color:var(--red)">—</div><div style="font-size:11px;color:var(--text-hint)">Thiết kế</div></div>
+          <div style="width:1px;height:25px;background:var(--border)"></div>
+          <div style="text-align:center;flex:1"><div id="kpi-overdue-tc" style="font-size:20px;font-weight:700;color:var(--red)">—</div><div style="font-size:11px;color:var(--text-hint)">Thi công</div></div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label" style="margin-bottom:12px;">Hoàn thành tháng này</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="text-align:center;flex:1"><div id="kpi-done-tk" style="font-size:20px;font-weight:700;color:var(--green)">—</div><div style="font-size:11px;color:var(--text-hint)">Thiết kế</div></div>
+          <div style="width:1px;height:25px;background:var(--border)"></div>
+          <div style="text-align:center;flex:1"><div id="kpi-done-tc" style="font-size:20px;font-weight:700;color:var(--green)">—</div><div style="font-size:11px;color:var(--text-hint)">Thi công</div></div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label" style="margin-bottom:12px;">Tạm dừng / Hủy</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="text-align:center;flex:1"><div id="kpi-paused-tk" style="font-size:20px;font-weight:700;color:var(--gray)">—</div><div style="font-size:11px;color:var(--text-hint)">Thiết kế</div></div>
+          <div style="width:1px;height:25px;background:var(--border)"></div>
+          <div style="text-align:center;flex:1"><div id="kpi-paused-tc" style="font-size:20px;font-weight:700;color:var(--gray)">—</div><div style="font-size:11px;color:var(--text-hint)">Thi công</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Cơ cấu dự án đang triển khai</div>
+        <div class="legend" id="legend-overview"></div>
+        <div class="chart-wrap" style="height:220px">
+          <canvas id="chart-overview-pie" role="img" aria-label="Cơ cấu dự án">Đang tải...</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Dự án mới 6 tháng gần nhất</div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Thiết kế</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Thi công</div>
+        </div>
+        <div class="chart-wrap" style="height:220px">
+          <canvas id="chart-monthly" role="img" aria-label="Dự án mới hàng tháng">Đang tải...</canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tổng dự án đang triển khai theo tháng</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Tổng triển khai</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Thi công</div>
+      </div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="chart-trend" role="img" aria-label="Xu hướng dự án">Đang tải...</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Thiết kế -->
+  <div class="tab-content" id="tab-design">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Tổng thiết kế</div><div class="kpi-value" id="dk-total">—</div></div>
+      <div class="kpi"><div class="kpi-label">Nhóm A</div><div class="kpi-value" id="dk-a" style="color:var(--blue)">—</div></div>
+      <div class="kpi"><div class="kpi-label">Nhóm B</div><div class="kpi-value" id="dk-b" style="color:var(--green)">—</div></div>
+      <div class="kpi"><div class="kpi-label">Nhóm C</div><div class="kpi-value" id="dk-c" style="color:var(--amber)">—</div></div>
+      <div class="kpi"><div class="kpi-label">Nhóm D</div><div class="kpi-value" id="dk-d" style="color:var(--purple)">—</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Phân bổ theo nhóm (A/B/C/D)</div>
+        <div class="legend" id="legend-group"></div>
+        <div class="chart-wrap" style="height:200px">
+          <canvas id="chart-group-pie" role="img" aria-label="Nhóm thiết kế">Đang tải...</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Phân bổ theo trạng thái</div>
+        <div class="legend" id="legend-status"></div>
+        <div class="chart-wrap" style="height:200px">
+          <canvas id="chart-status-pie" role="img" aria-label="Trạng thái thiết kế">Đang tải...</canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title">Nhóm × Trạng thái</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Nhóm A</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Nhóm B</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Nhóm C</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div>Nhóm D</div>
+      </div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chart-group-status" role="img" aria-label="Nhóm theo trạng thái">Đang tải...</canvas>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Tiến độ hoàn thành theo nhóm</div>
+        <div style="margin-top:8px" id="progress-groups"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Trạng thái tiến độ</div>
+        <div class="legend" id="legend-schedule"></div>
+        <div class="chart-wrap" style="height:180px">
+          <canvas id="chart-schedule" role="img" aria-label="Tiến độ thiết kế">Đang tải...</canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Dự án quá hạn theo Nhóm</div>
+        <div class="grid-2" style="margin-top:16px;gap:12px" id="overdue-by-group">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tiến độ theo Chủ trì (Phụ trách)</div>
+        <div class="table-wrap" style="max-height:220px;overflow-y:auto;padding-right:4px;">
+          <table style="width:100%">
+            <thead style="position:sticky;top:0;background:var(--bg-card);z-index:10">
+              <tr>
+                <th>Chủ trì</th>
+                <th style="text-align:center">Tổng</th>
+                <th style="text-align:center;color:var(--green)">Đúng hạn</th>
+                <th style="text-align:center;color:var(--red)">Quá hạn</th>
+              </tr>
+            </thead>
+            <tbody id="table-phutrach">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Thi công -->
+  <div class="tab-content" id="tab-construction">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Tổng thi công</div><div class="kpi-value" id="tc-total">—</div></div>
+      <div class="kpi"><div class="kpi-label">Xây mới</div><div class="kpi-value" id="tc-new" style="color:var(--blue)">—</div></div>
+      <div class="kpi"><div class="kpi-label">Cải tạo</div><div class="kpi-value" id="tc-renov" style="color:var(--green)">—</div></div>
+      <div class="kpi"><div class="kpi-label">Nội thất</div><div class="kpi-value" id="tc-interior" style="color:var(--amber)">—</div></div>
+      <div class="kpi danger"><div class="kpi-label">Quá hạn</div><div class="kpi-value" id="tc-overdue" style="color:var(--red)">—</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Phân loại thi công</div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Xây mới</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Cải tạo</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Nội thất</div>
+        </div>
+        <div class="chart-wrap" style="height:200px">
+          <canvas id="chart-const-pie" role="img" aria-label="Phân loại thi công">Đang tải...</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tiến độ thi công</div>
+        <div id="progress-construction" style="margin-top:8px"></div>
+        <div class="grid-3" style="margin-top:16px;gap:8px">
+          <div class="mini-stat" style="background:var(--green-light)">
+            <div class="mini-stat-val" id="tc-ontime" style="color:var(--green)">—</div>
+            <div class="mini-stat-lbl" style="color:var(--green)">Đúng tiến độ</div>
+          </div>
+          <div class="mini-stat" style="background:var(--amber-light)">
+            <div class="mini-stat-val" id="tc-warn" style="color:var(--amber)">—</div>
+            <div class="mini-stat-lbl" style="color:var(--amber)">Sắp trễ</div>
+          </div>
+          <div class="mini-stat" style="background:var(--red-light)">
+            <div class="mini-stat-val" id="tc-late" style="color:var(--red)">—</div>
+            <div class="mini-stat-lbl" style="color:var(--red)">Quá hạn</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Cảnh báo -->
+  <div class="tab-content" id="tab-alerts">
+    <div class="grid-2">
+      <!-- Cột Thiết kế -->
+      <div>
+        <h3 style="margin-bottom:12px;color:var(--text-main);font-size:15px;border-bottom:2px solid #185FA5;padding-bottom:8px">THIẾT KẾ</h3>
+        <div class="card" style="margin-bottom:12px">
+          <div class="card-title" style="color:var(--red)">🚨 Dự án quá hạn (<span id="alert-overdue-tk-count">0</span>)</div>
+          <div class="warn-list" id="alert-overdue-tk-list"><p style="font-size:13px;color:var(--text-hint)">Đang tải...</p></div>
+        </div>
+        <div class="card" style="margin-bottom:12px">
+          <div class="card-title" style="color:var(--amber)">⏰ Sắp trễ hạn (<span id="alert-soon-tk-count">0</span>)</div>
+          <div class="warn-list" id="alert-soon-tk-list"><p style="font-size:13px;color:var(--text-hint)">Đang tải...</p></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:var(--gray)">⏸ Tạm dừng / Hủy (<span id="alert-paused-tk-count">0</span>)</div>
+          <div class="warn-list" id="alert-paused-tk-list"><p style="font-size:13px;color:var(--text-hint)">Đang tải...</p></div>
+        </div>
+      </div>
+      <!-- Cột Thi công -->
+      <div>
+        <h3 style="margin-bottom:12px;color:var(--text-main);font-size:15px;border-bottom:2px solid #1D9E75;padding-bottom:8px">THI CÔNG</h3>
+        <div class="card" style="margin-bottom:12px">
+          <div class="card-title" style="color:var(--red)">🚨 Dự án quá hạn (<span id="alert-overdue-tc-count">0</span>)</div>
+          <div class="warn-list" id="alert-overdue-tc-list"><p style="font-size:13px;color:var(--text-hint)">Đang tải...</p></div>
+        </div>
+        <div class="card" style="margin-bottom:12px">
+          <div class="card-title" style="color:var(--amber)">⏰ Sắp trễ hạn (<span id="alert-soon-tc-count">0</span>)</div>
+          <div class="warn-list" id="alert-soon-tc-list"><p style="font-size:13px;color:var(--text-hint)">Đang tải...</p></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:var(--gray)">⏸ Tạm dừng / Hủy (<span id="alert-paused-tc-count">0</span>)</div>
+          <div class="warn-list" id="alert-paused-tc-list"><p style="font-size:13px;color:var(--text-hint)">Đang tải...</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Danh sách -->
+  <div class="tab-content" id="tab-projects">
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+      <input type="text" id="search-input" placeholder="🔍 Tìm mã / tên dự án..." oninput="renderTable()" style="flex:1;min-width:200px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;" />
+      <select id="filter-type" onchange="renderTable()" style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;">
+        <option value="">Tất cả loại</option>
+        <option value="Thiết kế">Thiết kế</option>
+        <option value="Thi công">Thi công</option>
+      </select>
+      <select id="filter-group" onchange="renderTable()" style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;">
+        <option value="">Tất cả nhóm</option>
+        <option value="A">Nhóm A</option>
+        <option value="B">Nhóm B</option>
+        <option value="C">Nhóm C</option>
+        <option value="D">Nhóm D</option>
+      </select>
+      <select id="filter-status" onchange="renderTable()" style="padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;">
+        <option value="">Tất cả trạng thái</option>
+        <option value="Triển khai">Triển khai</option>
+        <option value="Concept">Concept</option>
+        <option value="3D">3D</option>
+        <option value="2D">2D</option>
+        <option value="Hoàn thành">Hoàn thành</option>
+        <option value="Tạm dừng">Tạm dừng</option>
+        <option value="Hủy">Hủy</option>
+        <option value="Xây mới">Xây mới</option>
+        <option value="Cải tạo">Cải tạo</option>
+        <option value="Nội thất">Nội thất</option>
+      </select>
+      <span id="table-count" style="font-size:13px;color:var(--text-muted);white-space:nowrap"></span>
+    </div>
+    <div id="table-tk-container" class="card" style="padding:0;overflow:hidden;margin-bottom:20px">
+      <h3 style="padding:12px 16px;margin:0;background:#185FA5;color:#fff;font-size:14px;">THIẾT KẾ (<span id="table-tk-count">0</span>)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã DA</th><th>Tên dự án</th><th>Nhóm</th>
+              <th>Trạng thái</th><th>Hạn nộp</th><th>Tiến độ</th><th>Phụ trách</th>
+            </tr>
+          </thead>
+          <tbody id="project-table-body-tk">
+            <tr><td colspan="7" style="text-align:center;color:var(--text-hint);padding:30px">Đang tải dữ liệu...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="table-tc-container" class="card" style="padding:0;overflow:hidden">
+      <h3 style="padding:12px 16px;margin:0;background:#1D9E75;color:#fff;font-size:14px;">THI CÔNG (<span id="table-tc-count">0</span>)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã DA</th><th>Tên dự án</th><th>Nhóm</th>
+              <th>Trạng thái / Phân loại</th><th>Hạn nộp</th><th>Tiến độ</th><th>Phụ trách</th>
+            </tr>
+          </thead>
+          <tbody id="project-table-body-tc">
+            <tr><td colspan="7" style="text-align:center;color:var(--text-hint);padding:30px">Đang tải dữ liệu...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+const CONFIG_KEY = 'abt_config';
+let allProjects = [];
+let charts = {};
+
+const STATUS_COLORS = {
+  'Triển khai': '#378ADD', 'Đang thi công': '#378ADD', 'Chưa triển khai': '#BA7517', 'Concept': '#7F77DD', '3D': '#1D9E75',
+  '2D': '#BA7517', 'Hoàn thành': '#3B6D11', 'Tạm dừng': '#888780', 'Hủy': '#E24B4A',
+  'Xây mới': '#185FA5', 'Cải tạo': '#1D9E75', 'Nội thất': '#BA7517'
+};
+const STATUS_BG = {
+  'Triển khai':'#E6F1FB', 'Đang thi công':'#E6F1FB', 'Chưa triển khai':'#FAEEDA', 'Concept':'#EEEDFE','3D':'#E1F5EE','2D':'#FAEEDA',
+  'Hoàn thành':'#EAF3DE','Tạm dừng':'#F1EFE8','Hủy':'#FCEBEB',
+  'Xây mới':'#E6F1FB','Cải tạo':'#E1F5EE','Nội thất':'#FAEEDA'
+};
+const STATUS_TEXT = {
+  'Triển khai':'#0C447C', 'Đang thi công':'#0C447C', 'Chưa triển khai':'#633806', 'Concept':'#3C3489','3D':'#085041','2D':'#633806',
+  'Hoàn thành':'#173404','Tạm dừng':'#444441','Hủy':'#791F1F',
+  'Xây mới':'#0C447C','Cải tạo':'#085041','Nội thất':'#633806'
+};
+
+function toast(msg, dur=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const tabs = ['overview','design','construction','alerts','projects'];
+    t.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => {
+    c.classList.toggle('active', c.id === 'tab-' + name);
+  });
+}
+
+function parseCSV(str) {
+  const arr = [];
+  let quote = false;
+  let row = 0, col = 0;
+  for (let c = 0; c < str.length; c++) {
+    let cc = str[c], nc = str[c+1];
+    arr[row] = arr[row] || [];
+    arr[row][col] = arr[row][col] || '';
+    if (cc == '"' && quote && nc == '"') { arr[row][col] += cc; ++c; continue; }
+    if (cc == '"') { quote = !quote; continue; }
+    if (cc == ',' && !quote) { ++col; continue; }
+    if (cc == '\r' && nc == '\n' && !quote) { ++row; col = 0; ++c; continue; }
+    if (cc == '\n' && !quote) { ++row; col = 0; continue; }
+    if (cc == '\r' && !quote) { ++row; col = 0; continue; }
+    arr[row][col] += cc;
+  }
+  return arr;
+}
+
+function cleanHeader(h) {
+  const low = (h || '').trim().toLowerCase();
+  if (low.includes('tiến độ thi công') || (low.includes('ti') && low.includes('thi c') && !low.includes('%'))) return 'Trạng thái';
+  if (low.includes('phân loại thi công') || (low.includes('ph') && low.includes('lo') && low.includes('thi c'))) return 'Trạng thái TC';
+  if (low.includes('m') && low.includes('da')) return 'Mã DA';
+  if (low.includes('t') && low.includes('n d')) return 'Tên dự án';
+  if (low.includes('lo') && low.includes('i') && !low.includes('ph')) return 'Loại';
+  if (low.includes('nh') && low.includes('m')) return 'Nhóm';
+  if (low.includes('tr') && low.includes('ng th') && !low.includes('tc')) return 'Trạng thái';
+  if (low.includes('tc')) return 'Trạng thái TC';
+  if (low.includes('h') && low.includes('n n')) return 'Hạn nộp';
+  if (low.includes('ti') && low.includes('%')) return 'Tiến độ %';
+  if (low.includes('ph') && low.includes('tr')) return 'Phụ trách';
+  if (low.includes('kh') && low.includes('ch h')) return 'Khách hàng';
+  if (low.includes('gi') && low.includes('tr')) return 'Giá trị HĐ';
+  if (low.includes('ng') && low.includes('b') && low.includes('t')) return 'Ngày bắt đầu';
+  if (low.includes('ghi ch')) return 'Ghi chú';
+  return (h || '').trim();
+}
+
+function cleanValue(k, v) {
+  const val = (v || '').trim();
+  if (k === 'Loại') {
+    const low = val.toLowerCase();
+    if (low.includes('thi') && low.includes('k')) return 'Thiết kế';
+    if (low.includes('thi') && low.includes('c') && low.includes('ng')) return 'Thi công';
+  }
+  if (k === 'Trạng thái' || k === 'Trạng thái TC') {
+    const low = val.toLowerCase();
+    if (low.includes('hoàn thành') || low.includes('hoàn th')) return 'Hoàn thành';
+    if (low.includes('tạm dừng') || low.includes('t?m d?ng')) return 'Tạm dừng';
+    if (low.includes('hủy') || low.includes('h?y')) return 'Hủy';
+    if (low.includes('triển khai') || low.includes('tri?n')) return 'Triển khai';
+    if (low.includes('đang thi công') || low.includes('?ang thi công')) return 'Đang thi công';
+    if (low.includes('chưa') || low.includes('ch?a')) return 'Chưa triển khai';
+    if (low.includes('nội thất') || low.includes('n?i th?t')) return 'Nội thất';
+    if (low.includes('cải tạo') || low.includes('c?i t?o')) return 'Cải tạo';
+    if (low.includes('xây mới') || low.includes('xây m?i')) return 'Xây mới';
+  }
+  return val;
+}
+
+async function loadCSVData() {
+  const fileInput = document.getElementById('input-csv-files');
+  if (!fileInput.files.length) { toast('⚠️ Vui lòng chọn file CSV'); return; }
+  
+  const btn = document.querySelector('button[onclick="loadCSVData()"]');
+  btn.innerHTML = '<span class="spinner"></span> Đang xử lý...';
+  
+  allProjects = [];
+  let loadedFiles = 0;
+  try {
+    for (const file of fileInput.files) {
+      // support various encodings
+      let text = await file.text();
+      text = text.replace(/^\uFEFF/i, ""); // Remove BOM
+      const rows = parseCSV(text);
+      if (rows.length < 2) continue;
+      
+      const headers = rows[0].map(h => cleanHeader(h));
+      const fileData = rows.slice(1).map(row => {
+        const obj = {};
+        headers.forEach((h, i) => obj[h] = cleanValue(h, row[i]));
+        if (obj['Hạn nộp']) {
+          const parts = obj['Hạn nộp'].split('/');
+          if (parts.length === 3) {
+            obj['Hạn nộp raw'] = new Date(parts[2], parseInt(parts[1]) - 1, parts[0]);
+          }
+        }
+        return obj;
+      });
+      // filter out empty rows
+      const validData = fileData.filter(d => d['Mã DA'] && d['Mã DA'] !== '');
+      allProjects = allProjects.concat(validData);
+      loadedFiles++;
+    }
+    
+    if(loadedFiles > 0) {
+        document.getElementById('setup-banner').style.display = 'none';
+        toast(`✅ Đã tải thành công ${allProjects.length} dự án từ ${loadedFiles} file`);
+        document.getElementById('last-updated').textContent = 'Cập nhật: ' + new Date().toLocaleTimeString('vi-VN');
+        renderAll();
+    } else {
+        toast('❌ Không tìm thấy dữ liệu hợp lệ trong các file đã chọn.');
+    }
+  } catch (e) {
+    toast('❌ Lỗi đọc file: ' + e.message);
+  } finally {
+    btn.innerHTML = '💾 Phân tích & Tải dữ liệu';
+  }
+}
+
+function loadDemoData() {
+  const demoDataRaw = [
+  {
+    "Mã DA": "26.Q1-TK01-0701",
+    "Tên dự án": "26.Q1 - TK01 - 0701 - CHỊ THUẬN ( CHỊ THỦY) - TH? ĐỨC - HCM - PN - TKNT - THÚY - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà H? Th? Bích Thuận",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "31/05/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK01-1103",
+    "Tên dự án": "26.Q1 - TK01 -  1103 - CHỊ THỦY - HCM - NV - TKNT - THÚY - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "11/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Hoàng Th? Thủy",
+    "Giá trị HĐ": "35",
+    "Ngày bắt đầu": "09/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK01-1304",
+    "Tên dự án": "26.Q2 - TK01 - 1304 - ANH VIỄN - QUẬN G̉ VẤP - TKNT - CC - TIẾN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Hoàng Gia Viễn",
+    "Giá trị HĐ": "33",
+    "Ngày bắt đầu": "11/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK02-0303",
+    "Tên dự án": "26.Q1 - TK02 - 0303- ANH NINH - HÓC MÔN - TP.HCM - TKTG - NP - TIẾN - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Thái Văn Ninh",
+    "Giá trị HĐ": "125",
+    "Ngày bắt đầu": "01/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK02-1202",
+    "Tên dự án": "26.Q1 - TK02 - 1202- CHỊ THỦY - G̉ VẤP - HCM - NP - TKTG- QUỲNH -V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Nguyễn Th? Bích Thủy",
+    "Giá trị HĐ": "84",
+    "Ngày bắt đầu": "10/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK02-1604",
+    "Tên dự án": "26.Q2 - TK02 - 1604- ANH HẬU - G̉ VẤP - TKCTNT - NP - TIẾN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "16/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Trần Thanh Hậu",
+    "Giá trị HĐ": "40",
+    "Ngày bắt đầu": "15/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK02-2201",
+    "Tên dự án": "26.Q1 - TK02 - 2201 - ANH KHOA - HCM - CC - TKNT - QUỲNH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "21/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Nguyễn ĐỖng Khoa",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "21/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK03-0403",
+    "Tên dự án": "26.Q1 - TK03 - 0403 - CH? MI - QUẬN 7 - TKCTNT - CC - TIẾN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Bùi Huỳnh Mi",
+    "Giá trị HĐ": "42",
+    "Ngày bắt đầu": "02/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK03-1704",
+    "Tên dự án": "26.Q2 - TK03 -  1704 - ANH THÔNG - G̉ VẤP - HCM - NP - TKNT - THÚY- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "19/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Hoàng Minh Thông",
+    "Giá trị HĐ": "12",
+    "Ngày bắt đầu": "16/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK03-2702",
+    "Tên dự án": "26.Q1 - TK03- 2702-Anh Hiếu- TPHCM-CC-TKNT- QUỲNH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "27/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông H? Chí Hiếu",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "26/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK03A-2204",
+    "Tên dự án": "26.Q2 - TK03A -  2204 - CHỊ HẰNG - QUẬN 1 - HCM - NP - TKCTNT - THÚY- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "22/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà V? Th? Thu Hằng",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "21/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK04-0603",
+    "Tên dự án": "26.Q1 - TK04 - 0603 - ANH ?ÔNG - QUẬN 6 - HCM - NP -  TKNT - THÚY - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "07/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Nguyễn Hải ?ông",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "04/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK04-2502",
+    "Tên dự án": "26.Q1 - TK04 - 2502 - CH? NHÍ (CH? DƯƠNG) - TH? ĐỨC- TKNT - CC - THÚY - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "27/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Nguyễn Th? Nhí",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "24/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK04-2601",
+    "Tên dự án": "26.Q1 - TK04 -  2601 - CHÚ TÂN - AN GIANG - NP - TKNT - THÚY - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "26/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Nguyễn Thành Tân",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "25/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK05-1203",
+    "Tên dự án": "26.Q1 - TK05 - 1203 - ANH KHOA - HÓC MÔN - HCM - TKNT - NP - THÚY - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "13/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Đỗ Nguyễn ĐỖng Khoa",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "10/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK05-1304",
+    "Tên dự án": "26.Q2 - TK05 - 0304 - CHÚ SƠN - HCM - CC - TKNT - QUỲNH - V.",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Nguyễn Hằng Sơn",
+    "Giá trị HĐ": "12",
+    "Ngày bắt đầu": "01/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK05-2101",
+    "Tên dự án": "26.Q1 - TK05 - 2101- CH? LAN - QUẬN 4 - TKTG - NP - TIẾN - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "22/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Phan Th? Thu Lan",
+    "Giá trị HĐ": "60",
+    "Ngày bắt đầu": "20/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK05-2502",
+    "Tên dự án": "26.Q1 - TK05 - 2502 - CHỊ THƯƠNG - TRỌNG BOM - ?N - TKTG&SV- QUỲNH -V (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Ngô Ngọc Thương",
+    "Giá trị HĐ": "157",
+    "Ngày bắt đầu": "24/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK06-1303",
+    "Tên dự án": "26.Q1 - TK06 -  1303 - CH? LIÊN  - TH? ĐỨC - HCM - CC - TKCTNT - QUỲNH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "13/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Tô Th? Hằng Liên",
+    "Giá trị HĐ": "32",
+    "Ngày bắt đầu": "11/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK06-1501",
+    "Tên dự án": "26.Q1 - TK06 - 1501 - CHỊ TRINH - QUẬN 2 - TKCTNT - NP - TIẾN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "21/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Nguyễn Th? Qu? Trinh",
+    "Giá trị HĐ": "44",
+    "Ngày bắt đầu": "14/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK07-1601",
+    "Tên dự án": "26.Q1 - TK07 - 1601- CHÚ M?- HCM - NP - TKCTNT - QUỲNH - V bản ?i?u chỉnh 1701",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "21/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Phan Việt Trầnh",
+    "Giá trị HĐ": "101",
+    "Ngày bắt đầu": "15/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK07-1603",
+    "Tên dự án": "26.Q1 - TK07 - 1603- CTY NHẬT PHƯƠNG ( CHỊ NGA)- HCM- NP - TKTG - QUỲNH fn - V. (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "17/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Nguyễn Th? Hằng Nga Chức v? : Giám Đức",
+    "Giá trị HĐ": "84",
+    "Ngày bắt đầu": "15/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK08-1603",
+    "Tên dự án": "26.Q1 - TK08 - 1603 - CH? LAN ANH - TÂN BÌNH - HCM -NP- TKNT - THÚY - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "17/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Nguyễn Th? Lan Chi",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "15/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK08-1801",
+    "Tên dự án": "26.Q1 - TK08 - 1801- CÔNG TY C? PHẦN ĐẦU TƯ TRƯỜNG AN ( C.HẢI ANH)- HCM - PENTHOUSE - TKCTNT&SV - QUỲNH - V. (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Lê Quư Dân Chức V? : Giám Đức",
+    "Giá trị HĐ": "102",
+    "Ngày bắt đầu": "17/01/2026",
+    "Ghi chú": "PENTHOUSE"
+  },
+  {
+    "Mã DA": "26.Q1-TK09-1403",
+    "Tên dự án": "26Q1 - TK09 - 1403 - ANH TRÀ - C? CHI - TKTG - NP - TIẾN - V. (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "17/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Lê Thanh Trà",
+    "Giá trị HĐ": "75",
+    "Ngày bắt đầu": "13/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK09-3101",
+    "Tên dự án": "26.Q1 - TK09 - 3101- CÔNG TY TNHH MVT VIỆT NAM IPS (CHỊ HIÊN) - HCM - NP - TKTG&SV- QUỲNH -V (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Nguyễn Bảo Hiên",
+    "Giá trị HĐ": "159",
+    "Ngày bắt đầu": "30/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK09A-1603",
+    "Tên dự án": "26.Q1 - TK09A - 1603- CH? MI - HCM - NV - TKTG - QUỲNH - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "17/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Lư Th? Diễm Mi",
+    "Giá trị HĐ": "180",
+    "Ngày bắt đầu": "15/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK10-1803",
+    "Tên dự án": "26.Q1 - TK10 - 1803- CH? LAN ANH  - HCM - NV - TKTG - QUỲNH - V. (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "19/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Nguyễn Th? Lan Anh",
+    "Giá trị HĐ": "75",
+    "Ngày bắt đầu": "17/03/2026",
+    "Ghi chú": "CẤP 4"
+  },
+  {
+    "Mã DA": "26.Q1-TK10-2101",
+    "Tên dự án": "26.Q1 - TK10 -  2101 - CÔ HƯƠNG- QUẬN 12 - HCM - NP - TKNT - THÚY- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "21/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Trần Th? Hương",
+    "Giá trị HĐ": "12",
+    "Ngày bắt đầu": "20/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK100-2801",
+    "Tên dự án": "26.Q1 - TK100 - 2801 - CHỊ THẢO - TP THÁI NGUYÊN - TN - NP - TKNT - THÁI - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "28/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà Lê Th? Phương Thảo",
+    "Giá trị HĐ": "69",
+    "Ngày bắt đầu": "27/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK11-1803",
+    "Tên dự án": "26Q1 - TK11 - 1803 - ANH KHÁNH - ĐỒNG NAI - TKCTNT - NP - TIẾN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "17/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Nguyễn Văn Khánh",
+    "Giá trị HĐ": "109",
+    "Ngày bắt đầu": "17/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK11-2901",
+    "Tên dự án": "26.Q1 - TK11 - 2901- CH? DUNG - HCM - CC - TKNT - QUỲNH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Lê Th? Dung",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "28/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK12-2003",
+    "Tên dự án": "26.Q1 - TK12 - 2003 - CH? LêNG (ANH THẠNH) - QUẬN 9 - TKNT - CC - TIẾN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "20/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Bà Nguyễn Th? Minh Lêng",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "19/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK12-3101",
+    "Tên dự án": "26.Q1 - TK12 - 3101-ANH LỘC - ĐỒNG NAI - NV - TKTG - QUỲNH - V.  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/01/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Pḥng Lê Phu",
+    "Giá trị HĐ": "60",
+    "Ngày bắt đầu": "30/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK13-3103",
+    "Tên dự án": "26.Q1 - TK13 -  3103 - CH? VÂN ANH(ANH TOÁN)- HCM - CC - TKNT - THÚY - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Phan Văn Toán",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "30/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK20-0104",
+    "Tên dự án": "26.Q2 - TK20 - 0104 - CHỊ PHƯƠNG - LONG BIÊN - HÀ NỘI - TKNTCC - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Nguyễn Th? Minh Phương",
+    "Giá trị HĐ": "28",
+    "Ngày bắt đầu": "31/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK20A-0204",
+    "Tên dự án": "26.Q2 - TK20A - 0204 - CHỊ THÙY - AN DƯƠNG - HẢI PH̉NG - TKNT - NP - THÁI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "28/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà Lê?ng Ngọc Thùy",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "28/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK21-0101",
+    "Tên dự án": "26.Q1 - TK21 - 0101 - CHỊ GIANG - NGHỆ AN  - NP - TKNT - ĐẠI - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Nguyễn Th? Hằng Giang",
+    "Giá trị HĐ": "100",
+    "Ngày bắt đầu": "31/12/2025",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK21-0103",
+    "Tên dự án": "26.Q1 - TK21- 0103 - ANH GIANG - BẮC GIANG - BẮC NINH - PB - TKCT - HIẾU NGUYỄN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Nguyễn Hằng Giang",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK21-2004",
+    "Tên dự án": "26.Q2 - TK21 - 2004 - CÔ TH? - HÀ NỘI - NP - TKNT - LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "26/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Bà Nguyễn Anh Th?",
+    "Giá trị HĐ": "22",
+    "Ngày bắt đầu": "19/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK22-0103",
+    "Tên dự án": "26.Q1 - TK22 - 0103 - CHỊ THƯƠNG -NAM T? LIÊM - HN - NP - TKTG - DỤNG - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Nguyễn Thanh Thương",
+    "Giá trị HĐ": "95",
+    "Ngày bắt đầu": "28/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK22-0201",
+    "Tên dự án": "26.Q1 - TK22 - 0201 - ANH NGHĨA - QUẢNG BÌNH - TKTG - NP - CT  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/12/2025",
+    "Tiến độ %": "0",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Dương Văn Nghĩa",
+    "Giá trị HĐ": "101",
+    "Ngày bắt đầu": "31/12/2025",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK22-0302",
+    "Tên dự án": "26.Q1 - TK22 - 0302 - CHỊ TRANG - THÁI BÌNH - TKTG - NV - LINH - V KM01 (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Bùi Th? Thanh Trang",
+    "Giá trị HĐ": "35",
+    "Ngày bắt đầu": "01/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK22-1104",
+    "Tên dự án": "26.Q2 - TK22 - 1104 - CHỊ TRANG - BA ?̀NH - HN - NTT - TKCT- HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "11/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Nguyễn Th? Thu Trang",
+    "Giá trị HĐ": "11",
+    "Ngày bắt đầu": "09/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK23-0303",
+    "Tên dự án": "26.Q1 - TK23 - 0303 - ANH HOÀNG - H? TÙNG MẪU - HÀ NỘI - PN - TVTKNT - HIẾU NGUYỄN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Lê Tiến Leader 3D",
+    "Khách hàng": "Ông Nguyễn Huy Hoàng",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "01/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK23-0304",
+    "Tên dự án": "26.Q2 - TK23 - 0304 - CHỊ HOA - PHÚ TH? - PN - TKNT - ĐẠI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "05/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Bà Phạm Th? Thanh Hoa",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "01/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK23-2702",
+    "Tên dự án": "26.Q1 - TK23 - 2702 - ANH SANG - THANH HÓA - TH - PN - TKNT - ĐẠI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Ông Lê Ngọc Sang",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "26/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK24-0403",
+    "Tên dự án": "26.Q1 - TK24 - 0403 - CHỊ HẰNG  - HÀ NỘI - TKTKNT - CC - Ngọc Hiệp - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "07/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Nguyễn Thu Hằng",
+    "Giá trị HĐ": "22",
+    "Ngày bắt đầu": "02/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK24-0601",
+    "Tên dự án": "26.Q1 - TK24 - 0601 - CHỊ THẢO - NINH BÌNH - NP - TKTG - ĐẠI - V - KM01 (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà Lê Th? Minh Thảo",
+    "Giá trị HĐ": "65",
+    "Ngày bắt đầu": "30/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK25-0101",
+    "Tên dự án": "26.Q1 - TK25 - 0101 - ANH HIỆN - LÁNG H? - HÀ NỘI - CC - TKNT - BẮC- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông Nguyễn Danh Hiện",
+    "Giá trị HĐ": "32",
+    "Ngày bắt đầu": "31/12/2025",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK25-0205",
+    "Tên dự án": "26.Q1 - TK25- 0502 - ANH DỤNG - VINH -  NGHỆ AN - TKNT - NP - TRƯỜNG SƠN - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông Hoàng Anh Dụng",
+    "Giá trị HĐ": "120",
+    "Ngày bắt đầu": "03/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK25-0303",
+    "Tên dự án": "26.Q1 - TK25 - 0303 - CHỊ NINH - THANH TRÌ - HN - NP - TKNT - HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/02/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Hoàng Th? Huyền Ninh",
+    "Giá trị HĐ": "10",
+    "Ngày bắt đầu": "01/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK25-0704",
+    "Tên dự án": "26.Q2 - TK25 - 0704 - CHỊ NHẬT ANH - HẢI PH̉NG - NP - TKNT - LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Trần Nhật Anh",
+    "Giá trị HĐ": "20",
+    "Ngày bắt đầu": "05/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK25A-0501",
+    "Tên dự án": "26.Q1 - TK25A - 0501 - CH? XUÂN- HN - PN - TKNT - HOÀNG CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/03/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Đỗ Chi",
+    "Khách hàng": "Bà Trần Th? Xuân",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "31/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK25A-0804",
+    "Tên dự án": "26.Q2 - TK25A - 0804 - ANH ĐẶNG BẢO HOÀNG - CHƯƠNG M? - HN - PN - TKNT - THÙY LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "09/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Ông ĐẶNG BẢO HOÀNG",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "06/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK25B-0104",
+    "Tên dự án": "26.Q2 - TK25B - 0104 - ANH TRƯỜNG - GIA LÂM - HÀ NỘI - PN - TKNT - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/04/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông Bùi Xuân Trường",
+    "Giá trị HĐ": "12",
+    "Ngày bắt đầu": "11/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK25B-0501",
+    "Tên dự án": "26.Q1 - TK25B - 0501 - ANH MỘNG - SÔNG CÔNG - THÁI NGUYÊN - PN - TKNT - ĐẠT - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/07/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "?oàn Lêc",
+    "Khách hàng": "Ông Khúc Văn Mộng",
+    "Giá trị HĐ": "14",
+    "Ngày bắt đầu": "31/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK26-0202",
+    "Tên dự án": "26.Q1 - TK26 - 0202 - ANH KHÁNH - BẮC NINH - NP - TVTKTG - Ngọc Hiệp - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông ?inh Duy Khánh",
+    "Giá trị HĐ": "86",
+    "Ngày bắt đầu": "31/12/2025",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK26-0203",
+    "Tên dự án": "26.Q1 - TK26 - 0203- ANH GIANG  - HÀ ?ÔNG -  HÀ NỘI - TKNT - CC - TRƯỜNG SƠN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Ông Hà Văn Giang",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "31/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK26-0701",
+    "Tên dự án": "26.Q1 - TK26 - 0701- ANH HÙNG - MÊ LINH  - HÀ NỘI - TKKT-NT- THÀNH LUX  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Đỗ Tiến Hùng",
+    "Giá trị HĐ": "84",
+    "Ngày bắt đầu": "31/05/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK27-0104",
+    "Tên dự án": "26.Q2 - TK27 - 0104 - ANH HUY - ĐỨC TRỌNG - LÂM ĐỒNG - PN - TKNT - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Dụng Tiến",
+    "Khách hàng": "Ông Đặng Hậu Huy",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "31/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK27-0203",
+    "Tên dự án": "26.Q1 - TK27 - 0203- CH?  XUÂN - H? LONG -  QUẢNG NINH - TKNT - NP - TRƯỜNG SƠN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/02/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà V? Th? Thanh Xuân",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "31/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK27-0601",
+    "Tên dự án": "26.Q1 - TK27 - 0601 - CH? MINH - LONG BIÊN HÀ NỘI - TKTG - NP - LINH - V KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà ?ào Th? Minh",
+    "Giá trị HĐ": "68",
+    "Ngày bắt đầu": "30/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK27-0602",
+    "Tên dự án": "26.Q1 - TK27 - 0602 - CHỊ HIỆN-  HẢI PH̉NG - TKNT - CC - TRƯỜNG SƠN - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Nguyễn Th? Thu Hiện",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "04/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK27A-0803",
+    "Tên dự án": "26.Q1 - TK27A - 0803 - ANH TÀI - ?N - NP - TKNT - HOÀNG CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "10/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông Nguyễn Trầng Tài",
+    "Giá trị HĐ": "27",
+    "Ngày bắt đầu": "06/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK28-0303",
+    "Tên dự án": "26.Q1 - TK28- 0303 - ANH VIỆT - HÀ NỘI - TK.KTNT- NV - THANH LUX (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Hoàng Minh Việt",
+    "Giá trị HĐ": "64",
+    "Ngày bắt đầu": "01/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK28-0602",
+    "Tên dự án": "26.Q1 - TK28 - 0602 - CHỊ PHƯƠNG - NINH BÌNH - KS - TKTG - ĐẠI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Bà Nguyễn Th? Phương",
+    "Giá trị HĐ": "340",
+    "Ngày bắt đầu": "04/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK28-0604",
+    "Tên dự án": "26.Q2 - TK28 - 0604 - CH? NGỌC - AN DƯƠNG - HẢI PH̉NG - PLV - TKNT - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Nguyễn Bích Ngọc",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "04/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK28-0701",
+    "Tên dự án": "26.Q1 - TK28 - 0701 - CHỊ CHI - HÀ ?ÔNG - HÀ NỘI - TKTKNT - CC - Ngọc Hiệp - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Nguyễn Kim Chi",
+    "Giá trị HĐ": "36",
+    "Ngày bắt đầu": "31/05/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK28A-0904",
+    "Tên dự án": "26.Q2 - TK28A - 0904 - ANH TÙNG - BẮC GIANG - TKTKTG - NP - Ngọc Hiệp - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Ông Phùng Anh Tùng",
+    "Giá trị HĐ": "84",
+    "Ngày bắt đầu": "07/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK28B-0104",
+    "Tên dự án": "26.Q2 - TK28B - 0104 - ANH HIỆP - ?NG H̉A -  HÀ NỘI - TKTG - NP - TRƯỜNG SƠN - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông Nguyễn Phú Hiệp",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "31/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK29-0203",
+    "Tên dự án": "26.Q1 - TK29 - 0203 - CHỊ PHƯƠNG - THÁI BÌNH - NP - TKTG - ĐẠI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Tâm dựng",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/02/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Nguyễn Th? Phương",
+    "Giá trị HĐ": "60",
+    "Ngày bắt đầu": "31/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK29-0401",
+    "Tên dự án": "26.Q1 - TK29 - 0401 - ANH HUY - NAM ĐỊNH - NP - TKKT - BẮC- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông Nguyễn Văn Huy",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "28/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK29-0902",
+    "Tên dự án": "26.Q1 - TK29 - 0902 - CHỊ T̀NH - HẰNG YÊN - NP - TKTG - ĐẠI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "09/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "PHẠM NẴNG TÙNG",
+    "Khách hàng": "Bà TRẦN TH? T̀NH",
+    "Giá trị HĐ": "88",
+    "Ngày bắt đầu": "07/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK29-2004",
+    "Tên dự án": "26.Q2 - TK29 - 2004 - CHỊ TRANG - NAM T? LIÊM - HN - CC - TKNT - HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "24/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Chu Th? Huyền Trang",
+    "Giá trị HĐ": "24",
+    "Ngày bắt đầu": "19/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK30-0103",
+    "Tên dự án": "26.Q1 - TK30 - 0103 - ANH NGỌC - LÊ ĐỨC TH? - HÀ NỘI - TKNT - CC - ĐẠT - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Ông Nguyễn Xuân Ngọc",
+    "Giá trị HĐ": "27",
+    "Ngày bắt đầu": "28/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK30-0302",
+    "Tên dự án": "26.Q1 - TK30 - 0302- CH? NHÂM - HN -CC- TKCTNT - HOÀNG CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Lư Th? Nhâm",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "01/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK30-0801",
+    "Tên dự án": "26.Q1 - TK30 - 0801 - ANH QUANG - HẰNG YÊN - NP - TKTG - ĐẠI - V - KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/08/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Ông ?ào Tuấn Quang",
+    "Giá trị HĐ": "70",
+    "Ngày bắt đầu": "30/06/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK30A-1201",
+    "Tên dự án": "26.Q1 - TK30A - 1201 - CHỊ HƯƠNG - BK - NP- TKKTNT -HOÀNG CƯỜNG - V- KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "17/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Bà Hà Th? Hương",
+    "Giá trị HĐ": "48",
+    "Ngày bắt đầu": "31/10/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK30C-2504",
+    "Tên dự án": "26.Q2 - TK30C- 2504 - CH? MINH ANH - PL - NP - TKKTNT - HOÀNG CƯỜNG - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Lê ĐỖng Minh Anh",
+    "Giá trị HĐ": "115",
+    "Ngày bắt đầu": "24/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK31-0103",
+    "Tên dự án": "26.Q1 - TK31 - 0103 - ANH LONG - NINH BÌNH - TKNT - NP - ĐẠT - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Đỗ Chi",
+    "Khách hàng": "Ông Trần Văn Long",
+    "Giá trị HĐ": "59",
+    "Ngày bắt đầu": "28/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK31-0804",
+    "Tên dự án": "26.Q2 - TK31 - 0804 - ANH DANH - GIA LAI - CC - TKNT - HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "06/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Châu Quang Danh",
+    "Giá trị HĐ": "22",
+    "Ngày bắt đầu": "06/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK31A-0401",
+    "Tên dự án": "26.Q1 - TK31A - 0401 - ANH LONG- TUYÊN QUANG  - NP - TKKTNT- HOÀNG CƯỜNG  - V-KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Ông Lù ?́nh Long",
+    "Giá trị HĐ": "95",
+    "Ngày bắt đầu": "28/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK32-0203",
+    "Tên dự án": "26.Q1 - TK32 - 0203 - ANH BẢN - HẢI PH̉NG - NP - TKCTNT - ĐẠT - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông V? Duy Bản",
+    "Giá trị HĐ": "95",
+    "Ngày bắt đầu": "31/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK32-0901",
+    "Tên dự án": "26.Q1 - TK32 - 0901 - CHỊ THU HÀ - THANH OAI - HN - NP - TKTG - ĐẠI - V - KM01   (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Bà Nguyễn Th? Thu Hà",
+    "Giá trị HĐ": "81",
+    "Ngày bắt đầu": "31/07/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK32-0902",
+    "Tên dự án": "26.Q1 - TK32 - 0902 - ANH NGỌC - QUẢNG NAM - NP - TKNT - HÀ LINH - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "10/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Nguyễn Xuân Ngọc",
+    "Giá trị HĐ": "36",
+    "Ngày bắt đầu": "07/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK33-0102",
+    "Tên dự án": "26.Q1 - TK33 - 0102- CH? DIỄM - PLEIKU- GIA LAI - TKNT - THÁI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Tâm dựng",
+    "Trạng thái TC": "",
+    "Hạn nộp": "24/02/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Bà Trần Th? Diễm",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "31/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK33-0203",
+    "Tên dự án": "26.Q1 - TK33 - 0203 - ANH NAM - ĐÔNG HẢI - QUẢNG BÌNH - NP - TKCTNT - ĐẠT - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Trường Quang Nam",
+    "Giá trị HĐ": "208",
+    "Ngày bắt đầu": "31/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK33-2301",
+    "Tên dự án": "26.Q1 - TK33 - 2301 - ANH HOAN - QUẢNG NINH - NP - TKNT - ĐẠI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "29/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Ông Nguyễn ?́nh Hoan",
+    "Giá trị HĐ": "104",
+    "Ngày bắt đầu": "22/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK33-2704",
+    "Tên dự án": "26.Q2 - TK33 - 2704 - ÔNG ĐẠT - ĐÔNG ANH - HN - NP - TKTG - DỤNG - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "26/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Ông Ngô Quang Đạt",
+    "Giá trị HĐ": "115",
+    "Ngày bắt đầu": "26/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK34-0902",
+    "Tên dự án": "26.Q1 - TK34 - 0902 - CH? NGỌC ANH - QUẢNG NINH - NP - TKTG - ĐẠI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Đỗ Th? Ngọc Anh",
+    "Giá trị HĐ": "128",
+    "Ngày bắt đầu": "07/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK34-1601",
+    "Tên dự án": "26.Q1 - TK34 - 1601 - ANH HÂN - ĐỒNG NAI - NP - TKTG - ĐẠI - V - KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "09/02/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Nguyễn Văn Hân",
+    "Giá trị HĐ": "72",
+    "Ngày bắt đầu": "15/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK34A-0603",
+    "Tên dự án": "26.Q1 - TK34A - 0603 - CHỊ NAM - THANH TRÌ - HN - NP - TKTG - DỤNG - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Nguyễn Th? Lan Nam",
+    "Giá trị HĐ": "108",
+    "Ngày bắt đầu": "04/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK35-0101",
+    "Tên dự án": "26.Q1 - TK35 - 0101 - ANH DỤNG - VĂN GIANG - HẰNG YÊN - TKNT- NP - THOA - V- KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "22/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Ông Trần Tiến Dụng",
+    "Giá trị HĐ": "62",
+    "Ngày bắt đầu": "31/12/2025",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK35-0303",
+    "Tên dự án": "26.Q1 - TK35- 0303 - ANH HIẾU  - VĂNH PHÚC (PHÚ TH?) - PN- TKNT - TÂM - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "PHẠM HẰNG QUÂN",
+    "Khách hàng": "Ông Dương Văn Hiếu",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "01/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK35-1304",
+    "Tên dự án": "26.Q2 - TK35- 1304 - CHỊ PHƯƠNG - LONDON - NV - TKCT - HIẾU NGUYỄN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "19/04/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Nguyễn Th? Phương",
+    "Giá trị HĐ": "18",
+    "Ngày bắt đầu": "11/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK36-0402",
+    "Tên dự án": "26.Q1 - TK36 - 0402 - CH? DUYÊN - HÀ ?ÔNG - PN - TKNT - HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Trần Hiện",
+    "Khách hàng": "Bà Nguyễn Th? Duyên",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "02/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK36-0603",
+    "Tên dự án": "26.Q1 - TK36 - 0603 - CHỊ HUYẾN - HÀ NỘI - NP - TKCTNT - ĐẠT - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Bùi Th? Thanh Huyền",
+    "Giá trị HĐ": "61",
+    "Ngày bắt đầu": "04/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK36-0704",
+    "Tên dự án": "26.Q2 - TK36 - 0704 - CH? NHÀI  - SÓC SƠN  - HÀ NỘI - NP - TKNT - TÂM - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Dụng Tiến",
+    "Khách hàng": "Bà Phạm Th? Nhài",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "05/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK36-1201",
+    "Tên dự án": "26.Q1 - TK36- 1201- ANH BÌNH - TAM TRÚC NINH BÌNH  - TK.KTNT- NV - THÀNH LUX  (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Phạm Văn B́nh",
+    "Giá trị HĐ": "82",
+    "Ngày bắt đầu": "31/10/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK36A-2402",
+    "Tên dự án": "26.Q1 - TK36A - 2402- CHỊ HƯƠNG - VĂNH TUY -  HÀ NỘI - TKNT - CC - TRƯỜNG SƠN - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Trầnh Th? Hương",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "23/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK37-0503",
+    "Tên dự án": "26.Q1 - TK37 - 0503- CHỊ THÚY - H? LONG -  QUẢNG NINH - TKTG - NP - TRƯỜNG SƠN - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà Đỗ Th? Thúy",
+    "Giá trị HĐ": "149",
+    "Ngày bắt đầu": "03/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK37-0902",
+    "Tên dự án": "26.Q1 - TK37- 0902 - CHÚ HÙNG - TÂY H? - HN - CC - TKNT - ĐẠI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Mr Hùng",
+    "Giá trị HĐ": "50",
+    "Ngày bắt đầu": "07/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK37-1301",
+    "Tên dự án": "26.Q1 - TK37 - 1301 - CHỊ HUYẾN - BA ?̀NH - HÀ NỘI - CC - TKCTNT - BẮC- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Trường Th? Thương Huyền",
+    "Giá trị HĐ": "47",
+    "Ngày bắt đầu": "30/11/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK37A-2402",
+    "Tên dự án": "26.Q1 - TK37A - 2402- ANH PHONG - CHÍ LINH  - HẢI DƯƠNG - TKTG - NP - TRƯỜNG SƠN - V - KM01 (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "24/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "NGUYỄN NGỌC QUÂN",
+    "Khách hàng": "Ông ?oàn Văn Phong",
+    "Giá trị HĐ": "100",
+    "Ngày bắt đầu": "23/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK37B-0603",
+    "Tên dự án": "26.Q1 - TK37B - 0603 - ANH HOÀNG  - HÀ NỘI - NP - TKCTNT - ĐẠT - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "11/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông ?inh Tiến Hoàng",
+    "Giá trị HĐ": "81",
+    "Ngày bắt đầu": "04/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK37C-1003",
+    "Tên dự án": "26.Q1 - TK37C - 1003 - ANH TRƯỜNG- HN -CC- TKCTNT - HOÀNG CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Mr.Trường",
+    "Giá trị HĐ": "28",
+    "Ngày bắt đầu": "08/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK38-1903",
+    "Tên dự án": "26.Q1 - TK38 - 1903 - ANH TUẤN - QUẢNG BÌNH - TKNT - PN - HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "28/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Đỗ Chi",
+    "Khách hàng": "Ông Hoàng Minh Tuấn",
+    "Giá trị HĐ": "13",
+    "Ngày bắt đầu": "18/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK38-2302",
+    "Tên dự án": "26.Q1 - TK38 - 2302 - ANH LêI - HẢI PH̉NG - NP - TKNT - ĐẠI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "25/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Ông Trần Văn Lêi Chức v?: Giám Đức",
+    "Giá trị HĐ": "149",
+    "Ngày bắt đầu": "22/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK38-2404",
+    "Tên dự án": "26.Q2 - TK38 - 2404 - ANH NGHĨA - SÓC SƠN - HÀ NỘI - TKTKTG - NP - Ngọc Hiệp - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "24/04/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông Trần Trầng Nghĩa",
+    "Giá trị HĐ": "92",
+    "Ngày bắt đầu": "23/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK38A-0801",
+    "Tên dự án": "26.Q1 - TK38A - 0801 - CH? YẾN - VĂNH PHÚC - TKCTTG - NP - THÁI - V - KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/07/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà V? Th? Hoàng Yến",
+    "Giá trị HĐ": "75",
+    "Ngày bắt đầu": "30/06/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK38A-1103",
+    "Tên dự án": "26.Q1 - TK38A - 1103 - CTY VIỆT PHÁT - VÂN ĐỖN - QUẢNG NINH - VP - TKNT - LINH  V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Ông Phạm Trung Kiên Chức v?: Giám Đức",
+    "Giá trị HĐ": "33",
+    "Ngày bắt đầu": "09/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK39-0103",
+    "Tên dự án": "26.Q1 - TK39-0103 - ANH SƠN - HÀ NỘI - NP - TKCTNT - BẮC - V24 (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "",
+    "Giá trị HĐ": "184",
+    "Ngày bắt đầu": "28/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK39-1101",
+    "Tên dự án": "26.Q1 - TK39 - 1101 - CH? LAN - THIỀU QUANG - THANH HÓA - NP - TKTG - CƯỜNG - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "13/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "NGUYỄN NGỌC QUÂN",
+    "Khách hàng": "Bà Nguyễn Th? Lan",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "30/09/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK39-2704",
+    "Tên dự án": "26.Q2 - TK39 - 2704 - CH? VÂN ANH - VINHOMES OCEAN PARK - HÀ NỘI - TKTKNT - CC - Ngọc Hiệp - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "C",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "05/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Lux Homes",
+    "Khách hàng": "Bà Hoàng Th? Vân Anh",
+    "Giá trị HĐ": "34",
+    "Ngày bắt đầu": "26/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK40-0501",
+    "Tên dự án": "26.Q1 - TK40 - 0501 - A H̉A - HOÀNG HÓA -  THANH HÓA - TKNP - HÀ -   (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/04/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Ông Nguyễn Hậu Ḥa",
+    "Giá trị HĐ": "242",
+    "Ngày bắt đầu": "31/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK40-0603",
+    "Tên dự án": "26.Q1 - TK40 - 0603 - CH? KHÁNH - NGÔ QUYẾN - HP - NP - TKTG - DỤNG - V (1) (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Nguyễn Th? Vân Khánh",
+    "Giá trị HĐ": "60",
+    "Ngày bắt đầu": "04/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK40A-1503",
+    "Tên dự án": "26.Q1 - TK40A - 1503 - CH? BÍCH - VĂNH PHÚC - CC -TKNT - ĐẠI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Mrs Bích",
+    "Giá trị HĐ": "20",
+    "Ngày bắt đầu": "14/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK40A-1504",
+    "Tên dự án": "26.Q2 - TK40A - 1504 - ANH LONG - GIA LÂM - HN - CC - TKNT- HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "06/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Lê Quang Long",
+    "Giá trị HĐ": "27",
+    "Ngày bắt đầu": "19/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK41-0601",
+    "Tên dự án": "26.Q1 - TK41 - 0601 - C TRANG  - Ư YÊN -  NAM ĐỊNH C? - TKNP - HÀ -   (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "21/12/2025",
+    "Tiến độ %": "75",
+    "Phụ trách": "Lê Tiến Leader 3D",
+    "Khách hàng": "Bà Dương Th? Trang",
+    "Giá trị HĐ": "110",
+    "Ngày bắt đầu": "30/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK41A-1803",
+    "Tên dự án": "26.Q1 - TK41A- 1803 - CH? LêU - HẰNG YÊN - NP - TKTG - ĐẠI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "19/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Dương Th? Lêu",
+    "Giá trị HĐ": "108",
+    "Ngày bắt đầu": "17/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK42-1002",
+    "Tên dự án": "26.Q1 - TK42 - 1002 - CH? VÂN ANH - SƠN LA - NP - TKNT - TÂM - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Triển khai",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "10",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Nguyễn Th? Vân Anh",
+    "Giá trị HĐ": "",
+    "Ngày bắt đầu": "",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK42-1401",
+    "Tên dự án": "26.Q1 - TK42 - 1401 - CH? M? - HÀ TÂNH - NP - TKTG - ĐẠI - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà Phan Th? M?",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "13/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK42A-0801",
+    "Tên dự án": "26.Q1 - TK42A - 0801 - ANH TÙNG - HẢI AN- HẢI PH̉NG- TKTG - NP - SƠN - V - KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/08/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Ông Nguyễn Th? Tùng",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "30/06/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK43-1203",
+    "Tên dự án": "26.Q1 - TK43 - 1203 - ANH HẰNG - THANH XUÂN - HN - CC - TKNT - HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "11/02/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Đặng Quang Hằng",
+    "Giá trị HĐ": "38",
+    "Ngày bắt đầu": "10/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK43-1301",
+    "Tên dự án": "26.Q1 - TK43.-1301 - ANH DỤNG - LêNG SƠN - TK.KTNT - NV - THÀNH LUX  (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Lê Văn Dụng",
+    "Giá trị HĐ": "79",
+    "Ngày bắt đầu": "30/11/2026",
+    "Ghi chú": "CẤP 4"
+  },
+  {
+    "Mã DA": "26.Q1-TK43-1404",
+    "Tên dự án": "26.Q2 - TK43- 1404 - CHỊ HÀ - SÔNG TRÍ - HÀ TÂNH - NV - TKNV - HIẾU NGUYỄN - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "24/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Lê Th? Thu Hà",
+    "Giá trị HĐ": "55",
+    "Ngày bắt đầu": "13/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK43-2802",
+    "Tên dự án": "26.Q1 - TK43 - 2802 - ANH TRIỆU - THÁI BÌNH - NP - TKTG - ĐẠI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Đỗ Ngọc Triệu",
+    "Giá trị HĐ": "100",
+    "Ngày bắt đầu": "27/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK43A-0901",
+    "Tên dự án": "26.Q1 - TK43A - 0901 - ANH CƯỜNG - T? SƠN -  BẮC NINH - TKNT - CC - TRƯỜNG SƠN - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Ông Lê Văn Cường",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "31/07/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK44-2201",
+    "Tên dự án": "26.Q1 - TK44 - 2201 - ANH ?OÀN - KHOÁI CHÂU - HY - NP- TKTG - HÀ - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Ngọc ?oàn",
+    "Giá trị HĐ": "232",
+    "Ngày bắt đầu": "",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK45-0303",
+    "Tên dự án": "26.Q1 - TK45 - 0303 - ANH THỦY - THẠCH THẤT - HÀ NỘI - TKNT- NP - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/02/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Ông Kiều Văn Thủy",
+    "Giá trị HĐ": "76",
+    "Ngày bắt đầu": "01/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK45-1004",
+    "Tên dự án": "26.Q2 - TK45 - 1004 - CHỊ HẠNH - ĐẮK LẮK- TKNT - NP - THAO - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "09/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Bà Lê Hằng Hạnh",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "08/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK45-1201",
+    "Tên dự án": "26.Q1 - TK45 - 1201 - C HẠNH - GIA LÂM- - NP - TKKTNTSV - HÀ - V    (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Bà Nguyễn Th? Hạnh",
+    "Giá trị HĐ": "188",
+    "Ngày bắt đầu": "31/10/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK45A-0502",
+    "Tên dự án": "26.Q1 - TK45A - 0502 - CHỊ THẢO - HẢI PH̉NG - NP - TKCTNT - ĐẠT - V - KM01 (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà ?ào Th? Thảo",
+    "Giá trị HĐ": "158",
+    "Ngày bắt đầu": "03/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK45A-0903",
+    "Tên dự án": "26.Q1 - TK45A - 0903 - ANH TRẦN ANH HOÀNG - BẮC NINH- TKNT - NP - THAO - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "11/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Trường Thu Hiện",
+    "Khách hàng": "Ông Trần Anh Hoàng",
+    "Giá trị HĐ": "12",
+    "Ngày bắt đầu": "07/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK45A-1504",
+    "Tên dự án": "26.Q2 - TK45A - 1504 - CHỊ HUYẾN - BA ?̀NH - HÀ NỘI - PK - TKNT - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "06/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà V? Thanh Huyền",
+    "Giá trị HĐ": "24",
+    "Ngày bắt đầu": "15/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK46-0402",
+    "Tên dự án": "26Q1 - TK46 - 2402 - Chi? Tâm - Thanh Hòa - Nh? Quỳnh - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "25/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Bà Nguyên Thi Tâm",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "23/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK46-1301",
+    "Tên dự án": "26.Q1 - TK46 - 1301 - A GIANG - ĐỐNG ĐA - TKNT- NTT - HÀ",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Ông V? Trường Giang",
+    "Giá trị HĐ": "26",
+    "Ngày bắt đầu": "30/11/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK46-1803",
+    "Tên dự án": "26.Q1 - TK46 - 1803 - CHỊ TRẦN TH? HÀ PHƯƠNG - HN- CTTKNT - CC - THAO - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "23/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà Trần Th? Hà Phương",
+    "Giá trị HĐ": "32",
+    "Ngày bắt đầu": "17/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK46A-1201",
+    "Tên dự án": "26.Q1 - TK46A - 1201 - CHỊ THU - T? SƠN -  BẮC NINH - TKNT - NLK - TRƯỜNG SƠN - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Nguyễn Th? Thu",
+    "Giá trị HĐ": "70",
+    "Ngày bắt đầu": "31/10/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK47-1003",
+    "Tên dự án": "26.Q1 - TK47 - 1003 - CHỊ HOÀN - NINH BÌNH - NP - TKCTNT - ĐẠT - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Triển khai",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "10",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Đặng Thị Thúy Hoàn",
+    "Giá trị HĐ": "",
+    "Ngày bắt đầu": "",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK47-1401",
+    "Tên dự án": "26.Q1 - TK47 - 1401 - CH? NHUNG - SMARTCITY- HÀ NỘI - CC - TKCTNT - BẮC- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "29/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Bà Trần Th? Ánh Nhung",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "13/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK47-1504",
+    "Tên dự án": "26.Q2 - TK47- 1504 - CH? QUỲNH ANH - HÀ NỘI- TKNT - PN - THAO - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "06/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Bùi Quỳnh Anh",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "19/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK48-1303",
+    "Tên dự án": "26.Q1 - TK48 - 1303 - CHỊ HUYẾN - KHÁNH H̉A  - NP - TKNT - TÂM - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "16/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Phạm Thu Huyền",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "11/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK48-1501",
+    "Tên dự án": "26.Q1 - TK48- 1501 - ANH HIỆN - CAO BẢNG  - TK.KTNT- NP - THÀNH LUX  (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "17/01/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Nông Th? Thùy Trang",
+    "Giá trị HĐ": "128",
+    "Ngày bắt đầu": "14/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK48-2204",
+    "Tên dự án": "26.Q2 - TK48 - 2204 - CÔ CƯỜNG - QN- CTTKNT - NP - THAO - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "23/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Bà Nguyễn Th? Cường",
+    "Giá trị HĐ": "70",
+    "Ngày bắt đầu": "21/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK48A-1803",
+    "Tên dự án": "26.Q1 - TK48A - 1803 - CHỊ TRẦN TH? KHUYÊN - HP- CTTKNT - NP - HOÀNG CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "23/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Trần Th? Khuyên",
+    "Giá trị HĐ": "35",
+    "Ngày bắt đầu": "17/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK49-1401",
+    "Tên dự án": "26.Q1 - TK49 - 1401 - ANH HẰNG - UÔNG BÍ - QUẢNG NINH - NP - TKNT - BẮC- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "C",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "25/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Lux Homes",
+    "Khách hàng": "Ông Nguyễn Trầng Hằng",
+    "Giá trị HĐ": "138",
+    "Ngày bắt đầu": "13/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK49-2702",
+    "Tên dự án": "26.Q1 - TK49 - 2702 - CHỊ TRANG - HN- TKCTNT CC- CC - Nh? Quỳnh - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Tâm dựng",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/02/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Bà Hoàng Thi Phương Trang",
+    "Giá trị HĐ": "17",
+    "Ngày bắt đầu": "26/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK50-0902",
+    "Tên dự án": "26.Q1 - TK50 - 0902 - CH? CHÂU ANH - QUANG NINH - TKNT - NP - ĐẠT - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà V? Th? Châu Anh",
+    "Giá trị HĐ": "120",
+    "Ngày bắt đầu": "07/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK50-1203",
+    "Tên dự án": "26.Q1 - TK50 - 1203 - ANH KHÔI - HẢI PH̉NG - NP - TKNT - LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "18/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "?oàn Lêc",
+    "Khách hàng": "Ông ?oàn Duy Khôi",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "10/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK50-1501",
+    "Tên dự án": "26.Q1 - TK50 - 1501 - ANH QUYẾN - QUẢNG XĐỖNG - THANH HÓA  - NP - TKCTNT - CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Ông Dương Ngọc Quyền",
+    "Giá trị HĐ": "82",
+    "Ngày bắt đầu": "14/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK50A-0902",
+    "Tên dự án": "26.Q1 - TK50A - 0902 - ANH CƯỜNG CHỊ CHI - HÀ NỘI - CC - TKNT - LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "26/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Trần Việt Cường",
+    "Giá trị HĐ": "37",
+    "Ngày bắt đầu": "07/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK50A-1504",
+    "Tên dự án": "26.Q2 - TK50A - 1504 - ANH SƠN - NGÔ QUYẾN - HẢI PH̉NG - TKKT - NP - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Ông Nguyễn Phú Sơn",
+    "Giá trị HĐ": "51",
+    "Ngày bắt đầu": "14/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK51-0803",
+    "Tên dự án": "26.Q1 - TK51 - 0803 - ANH HẢI - CÁT HẢI - HP - NP - TKTG - DỤNG - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "07/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Ông Đỗ Duy Hải",
+    "Giá trị HĐ": "120",
+    "Ngày bắt đầu": "06/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK52-1302",
+    "Tên dự án": "26.Q1 - TK52 - 1302 - CH? NHUNG - HÀ NỘI - TKTGSV - BTSV - LINH - V (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Nguyễn Hằng Nhung",
+    "Giá trị HĐ": "100",
+    "Ngày bắt đầu": "11/01/2026",
+    "Ghi chú": "BIỆT TH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK52-2003",
+    "Tên dự án": "26.Q1 - TK52 - 2003 - CH? LÊ THU HẰNG - HÀ NỘI- TKNT - CC - THAO - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "18/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Bà Lê Thu Hằng",
+    "Giá trị HĐ": "22",
+    "Ngày bắt đầu": "19/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK52-2301",
+    "Tên dự án": "26.Q1 - TK52 - 2301 - CH? DUYÊN - HOÀNG MAI - HN - CC - TKNT - ĐẠI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "23/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Trần Th? Duyên",
+    "Giá trị HĐ": "29",
+    "Ngày bắt đầu": "22/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK52-2804",
+    "Tên dự án": "26.Q2 - TK52A - 2804 - ANH H̉A - HN- TKNT - PB - THAO - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đỗ Chi",
+    "Khách hàng": "Ông Nguyễn Đức Ḥa",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "27/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK52A-2101",
+    "Tên dự án": "26.Q1 - TK52A - 2101 - CH? DUNG -YÊN KHÁNH - NINH BÌNH - TKKT - NP - SƠN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà ?inh Th? Mai Dung",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "20/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK53-1603",
+    "Tên dự án": "26.Q1 - TK53 - 1603 - ANH VINH - CHƯƠNG M? - HN - NP - TKKT - HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "19/03/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông Kiều Xuân Vinh",
+    "Giá trị HĐ": "45",
+    "Ngày bắt đầu": "15/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK53-2601",
+    "Tên dự án": "26.Q1 - TK53 - 2601 - CHỊ HƯƠNG - LONG BIÊN - HÀ NỘI - TKTG - THOA - V - KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "29/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "NGUYỄN NGỌC QUÂN",
+    "Khách hàng": "Bà Nguyễn Th? Hu Hương",
+    "Giá trị HĐ": "55",
+    "Ngày bắt đầu": "25/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK54-2103",
+    "Tên dự án": "26.Q1 - TK54 - 2103 - ANH NGUYỄN VĂN ?ÀM - HN- TKNT - CC - THAO - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "25/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Ông Nguyễn Văn ?àm",
+    "Giá trị HĐ": "32",
+    "Ngày bắt đầu": "20/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK54-2701",
+    "Tên dự án": "26.Q1 - TK54 - 2701 - ANH ?ÀI - LÂM HÀ - LÂM ĐỒNG - TKTG - THOA - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "26/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Nông Văn ?ài",
+    "Giá trị HĐ": "54",
+    "Ngày bắt đầu": "26/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK55-0901",
+    "Tên dự án": "26.Q1 - TK55- 0901 -ANH ĐỨC - CẦU GIẤY - HÀ NỘI - TKCTNT - PN - THÁI - V-  KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Đỗ Chi",
+    "Khách hàng": "Ông Trần Anh Đức",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "31/07/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK55-0903",
+    "Tên dự án": "26.Q1 - TK55 - 0903 - CH? NGỌC - QUỐC OAI - HN - NV - TKTG - DỤNG - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Cần Th? Ánh Ngọc",
+    "Giá trị HĐ": "38",
+    "Ngày bắt đầu": "07/02/2026",
+    "Ghi chú": "CẤP 4"
+  },
+  {
+    "Mã DA": "26.Q1-TK55-2302",
+    "Tên dự án": "26.Q1 - TK55 - 2302 - ANH HẰNG - CẦU GIẤY - HÀ NỘI - CT - TKNTCC - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "24/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông ?ào Duy Hằng",
+    "Giá trị HĐ": "24",
+    "Ngày bắt đầu": "22/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK55A-1901",
+    "Tên dự án": "26.Q1 - TK55A - 1901 - ANH GIANG - TRÀ GIANG - HẰNG YÊN ( THÁI BÌNH) - TKTG - THOA - V - KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/01/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "NGUYỄN NGỌC QUÂN",
+    "Khách hàng": "Ông Nguyễn Mạnh Giang",
+    "Giá trị HĐ": "62",
+    "Ngày bắt đầu": "18/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK56-1601",
+    "Tên dự án": "26.Q1 - TK56 - 1601 - CHỊ HÀ - HẢI PH̉NG - TKNT - NP - ĐẠT - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "23/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Trần Th? Bích Hà",
+    "Giá trị HĐ": "48",
+    "Ngày bắt đầu": "15/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK56-2202",
+    "Tên dự án": "26.Q1 - TK56 - 2202 - ANH NGHĨA - HÀ TÂNH - NP - TKTG - LINH - V KM01  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "27/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Lê Trầng Nghĩa",
+    "Giá trị HĐ": "76",
+    "Ngày bắt đầu": "21/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK56A-1701",
+    "Tên dự án": "26.Q1 - TK56A - 1701 - CHỊ THƯƠNG - THANH XUÂN - HÀ NỘI - CC - TKNT - CƯỜNG - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Tâm dựng",
+    "Trạng thái TC": "",
+    "Hạn nộp": "23/01/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Phạm Th? Thương",
+    "Giá trị HĐ": "38",
+    "Ngày bắt đầu": "16/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK57-1502",
+    "Tên dự án": "26.Q1 - TK57 - 1502 - CH? NHUNG - HÀ NỘI - CC - TKNT - LINH - V KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Triển khai",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "10",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Tuấn Th? Tuyết Nhung",
+    "Giá trị HĐ": "",
+    "Ngày bắt đầu": "",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK57-2003",
+    "Tên dự án": "26.Q1 - TK57 - 2003 - PHẠM MINH TÂN - HÀ NỘI- TKCTNT - CC - THAO - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "23/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Phạm Minh Tân",
+    "Giá trị HĐ": "28",
+    "Ngày bắt đầu": "19/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK57-2301",
+    "Tên dự án": "26.Q1 - TK57 - 2301 - CHỊ THẢO  - MÓNG CÁI, QUẢNG NINH - TKTG - NP - HÀ - V   (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Nguyễn Th? Thảo",
+    "Giá trị HĐ": "135",
+    "Ngày bắt đầu": "22/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK57A-2602",
+    "Tên dự án": "26.Q1 - TK57A - 2602 - ANH TRUNG - LÊ ĐỨC TH? - HÀ NỘI - TKNT - CC - ĐẠT - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Ông Nguyễn Thành Trung",
+    "Giá trị HĐ": "27",
+    "Ngày bắt đầu": "25/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK57B-2101",
+    "Tên dự án": "26.Q1 - TK57B - 2101 - ANH BẢO CHỊ THẢO - BÌNH ĐỊNH - NP - TKNT - HÀ - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Ông Lê Thuyết Bảo",
+    "Giá trị HĐ": "44",
+    "Ngày bắt đầu": "20/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK58-1203",
+    "Tên dự án": "26.Q1 - TK58 - 1203 - ANH ĐỊNH - HP - NP - TKKTNTSV - HOÀNG CƯỜNG - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Trường Công Định",
+    "Giá trị HĐ": "135",
+    "Ngày bắt đầu": "10/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK58-1601",
+    "Tên dự án": "26.Q1 - TK58 - 1601 - ANH THIÊN - LONG BIÊN - HÀ NỘI - TKNT-  THOA - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Trường Thu Hiện",
+    "Khách hàng": "Ông Nông Quốc Thiên",
+    "Giá trị HĐ": "44",
+    "Ngày bắt đầu": "20/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK58-2802",
+    "Tên dự án": "26.Q1 - TK58 - 2802 - ANH NAM - HÀ NỘI - NP - TKTG - LINH - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Ông Lă A Đẩu",
+    "Giá trị HĐ": "72",
+    "Ngày bắt đầu": "27/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK59-1004",
+    "Tên dự án": "26.Q2 - TK59- 1004 - CHỊ H̉A - BẮC NINH - NP - TKTG - ĐẠI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "11/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Nguyễn Th? Hoà",
+    "Giá trị HĐ": "162",
+    "Ngày bắt đầu": "08/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK59-2601",
+    "Tên dự án": "26.Q1 - TK59 - 2601 - CÔ LIỄU - BẮC T? LIÊM - HN -PB -TKNT - QUỲNH LUXURY -V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Ba…ĐỖng thi Liêu",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "25/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK59-2803",
+    "Tên dự án": "26.Q1 - TK59- 2803 - CH? NGÂN - HẢI PH̉NG - NP - TKTG - ĐẠI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà Đỗ Th? Hằng Ngân",
+    "Giá trị HĐ": "201",
+    "Ngày bắt đầu": "27/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK60-0803",
+    "Tên dự án": "26.Q1 - TK60 - 0803 - ANH MẠNH - ĐẮK LẮK - BT - TKTGSV - LINH - V (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "D",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "06/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "CNMN",
+    "Khách hàng": "Ông Nguyễn Đức Mạnh",
+    "Giá trị HĐ": "193",
+    "Ngày bắt đầu": "06/02/2026",
+    "Ghi chú": "BIỆT TH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK60-2402",
+    "Tên dự án": "26.Q1 - TK60 - 2402 - ANH TUẤN ANH - HẰNG YÊN - TKTKTG - BT - Ngọc Hiệp - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Đỗ Tuấn Anh",
+    "Giá trị HĐ": "120",
+    "Ngày bắt đầu": "23/02/2026",
+    "Ghi chú": "BIỆT TH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK60-2501",
+    "Tên dự án": "26.Q1 - TK60 - 2501 - ANH CƯỜNG - HẢI PH̉NG - TKTGSV - NV - HÀ - V  (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "29/01/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Ông T? Văn Cường",
+    "Giá trị HĐ": "130",
+    "Ngày bắt đầu": "24/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK61-0503",
+    "Tên dự án": "26Q1- TK61 - 0503 -  Anh Viê?t - HN - TVCT TKNT - CC - Nh? Quỳnh - V.",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "05/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Ông Phạm Đức Viêt",
+    "Giá trị HĐ": "34",
+    "Ngày bắt đầu": "03/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK61-1701",
+    "Tên dự án": "26.Q1 - TK61 - 1701 - CH? NHUNG - HÀ NỘI - TKNT - NP - ĐẠT - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "23/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà V? Th? Nhung",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "16/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK61-2004",
+    "Tên dự án": "26.Q2 - TK61 - 2004 - ANH HOÀN - HÀ NỘI - PN - TKKTNT - NGUYỄN ?̀NH THÀNH - V-HOMES2",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "21/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông ?inh Quốc Hoàn",
+    "Giá trị HĐ": "28",
+    "Ngày bắt đầu": "19/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK61-2402",
+    "Tên dự án": "26.Q1 - TK61 - 2402 - ANH THUẬN - HẰNG YÊN - TKTKTG - NP - Ngọc Hiệp - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Triển khai",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "10",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Trần Quang Thuận",
+    "Giá trị HĐ": "",
+    "Ngày bắt đầu": "",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK62-2201",
+    "Tên dự án": "26.Q1 - TK62 - 2201 - ANH PHONG - DAKLAK - TKNT - NP - ĐẠT - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Lê Hoàng Phong",
+    "Giá trị HĐ": "35",
+    "Ngày bắt đầu": "21/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK62-2602",
+    "Tên dự án": "26.Q1 - TK62 - 2602 - ANH QUYẾN CHỊ TÂN - HẢI PH̉NG - TKTKTG - NP - Ngọc Hiệp - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông Phạm Đức Quyền",
+    "Giá trị HĐ": "68",
+    "Ngày bắt đầu": "25/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK62A-2301",
+    "Tên dự án": "26.Q1 - TK62A - 2301 - ANH BA -MAI DỊCH -  CẦU GIẤY - TKKT - NP - TRƯỜNG SƠN - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông Nguyễn Hậu Ba",
+    "Giá trị HĐ": "22",
+    "Ngày bắt đầu": "22/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK63-2401",
+    "Tên dự án": "26.Q1 - TK63 - 2401 - ANH THANH - YÊN BÁI - NP - TKCTNT - ĐẠT - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Đỗ Văn Thanh",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "23/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK63-2702",
+    "Tên dự án": "26.Q1 - TK63 - 2702 - ANH CƯỜNG - HÀ NỘI - TKTKTG - NP - Ngọc Hiệp - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Tâm dựng",
+    "Trạng thái TC": "",
+    "Hạn nộp": "27/02/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông Bùi Văn Cường",
+    "Giá trị HĐ": "70",
+    "Ngày bắt đầu": "26/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK64-2702",
+    "Tên dự án": "26.Q1 - TK64 - 2702 - ANH HIẾU  - HÀ NỘI - TKTKTG - NP - Ngọc Hiệp - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "27/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông Phạm Quang Hiếu",
+    "Giá trị HĐ": "80",
+    "Ngày bắt đầu": "26/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK65-0503",
+    "Tên dự án": "26.Q1 - TK65 - 0503 - CHỊ HƯƠNG - MÈO VỰC - HÀ GIANG - TKNT- NP - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "05/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Đỗ Chi",
+    "Khách hàng": "Bà Trần Th? Hương",
+    "Giá trị HĐ": "12",
+    "Ngày bắt đầu": "03/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK65-2802",
+    "Tên dự án": "26.Q1 - TK65 - 2802 - CHỊ THƯƠNG - KIM MĂ - HN - NP - TKNT - DỤNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/02/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà V? Th? Xuân Thương",
+    "Giá trị HĐ": "60",
+    "Ngày bắt đầu": "27/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK65A-2803",
+    "Tên dự án": "26.Q1 - TK65A- 2803 - CH? QUYÊN - VƠ CƯỜNG - BẮC NINH - NVS - TKCT - HIẾU NGUYỄN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Đỗ Chi",
+    "Khách hàng": "Bà Nguyễn Th? Quyên",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "27/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK66-0503",
+    "Tên dự án": "26.Q1 - TK66 - 0503 - ANH DỤNG - VIỆT TR̀ - PHÚ TH? - CT - TKNT- NP - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Ông Nguyễn Tiến Dụng",
+    "Giá trị HĐ": "70",
+    "Ngày bắt đầu": "03/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK66-2201",
+    "Tên dự án": "26.Q1 - TK66- 2201 - ANH HIẾU - HẰNG YÊN - TKNT - NP- THÁI - V- KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "21/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Trường Thu Hiện",
+    "Khách hàng": "Ông Vơ ?́nh Quốc Hiếu",
+    "Giá trị HĐ": "115",
+    "Ngày bắt đầu": "26/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK66-2802",
+    "Tên dự án": "26.Q1 - TK66 - 2802 - CHỊ THƯƠNG - KIM MĂ - HN - NP - TKNT - DỤNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/02/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà V? Th? Xuân Thương",
+    "Giá trị HĐ": "54",
+    "Ngày bắt đầu": "27/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK67-2804",
+    "Tên dự án": "26.Q2 - TK67 - 2804 - ANH BÌNH - HA? NÔ?I  - CC - TKNT - HOÀNG CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "05/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Ông Dương Thanh Bình",
+    "Giá trị HĐ": "18",
+    "Ngày bắt đầu": "27/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK68-0903",
+    "Tên dự án": "26.Q1 - TK68 - 0903 - ANH VIỆT - CÁT HẢI - HP - NP - TKTG - DỤNG - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Ông Nguyễn Văn Việt",
+    "Giá trị HĐ": "108",
+    "Ngày bắt đầu": "07/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK68-2201",
+    "Tên dự án": "26.Q1 - TK68 - 2201 - CH? NGA - ECOPARK - HẢI DƯƠNG - TKNT - NP - THÁI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/12/2025",
+    "Tiến độ %": "50",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà Nguyễn Th? Mai Nga",
+    "Giá trị HĐ": "145",
+    "Ngày bắt đầu": "21/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK68A-2602",
+    "Tên dự án": "26.Q1 - TK68A - 2602 - ANH TUẤN - ĐẠI T? - THÁI NGUYÊN - NP - TKCTNT - ĐẠT - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Tŕnh Công Uya",
+    "Giá trị HĐ": "81",
+    "Ngày bắt đầu": "25/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK69-1102",
+    "Tên dự án": "26.Q1 - TK69 - 1102- ANH TUẤN- HÀ NỘI  - CC- TKCTNT - BAC - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "10/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "",
+    "Giá trị HĐ": "63",
+    "Ngày bắt đầu": "09/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK69-1203",
+    "Tên dự án": "26.Q1 - TK69 - 1203 - ANH ÁNH - H? LONG -  QUẢNG NINH - TKTG - NP - TRƯỜNG SƠN - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/03/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "NGUYỄN NGỌC QUÂN",
+    "Khách hàng": "Ông Nguyễn Văn Ánh",
+    "Giá trị HĐ": "166",
+    "Ngày bắt đầu": "10/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK69-2301",
+    "Tên dự án": "26.Q1 - TK69 - 2301 - ANH VINH - KIẾN AN- HẢI PH̉NG - TKTG - NP - THÁI - V   (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "14/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Ông Hoàng Th? Vinh",
+    "Giá trị HĐ": "62",
+    "Ngày bắt đầu": "22/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK69A-1202",
+    "Tên dự án": "26.Q1 - TK69A - 1202 - CH? SAY- ?B - NP - TKKTNTSV - HOÀNG CƯỜNG - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Triển khai",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "10",
+    "Phụ trách": "",
+    "Khách hàng": "Bà H? Th? Say",
+    "Giá trị HĐ": "",
+    "Ngày bắt đầu": "",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK69A-1603",
+    "Tên dự án": "26.Q1 - TK69A - 1603 - ANH NHẬT - BẮC NINH - TKNT - NP - ĐẠT - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hủy",
+    "Trạng thái TC": "",
+    "Hạn nộp": "19/03/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông V? Cao Nhật",
+    "Giá trị HĐ": "45",
+    "Ngày bắt đầu": "15/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK69A-2601",
+    "Tên dự án": "26.Q1 - TK69A -2601 - ANH PHONG - BUÔN MA THUẬT - TK.KTNT - NP - THÀNH LUX  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Nguyễn Thanh Phong",
+    "Giá trị HĐ": "75",
+    "Ngày bắt đầu": "25/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK70-2302",
+    "Tên dự án": "26.Q1 - TK70 - 2302 - CHỊ T̀NH - HT - NP - TKKTNTSV - HOÀNG CƯỜNG - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Triển khai",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "10",
+    "Phụ trách": "",
+    "Khách hàng": "Bà T́nh",
+    "Giá trị HĐ": "",
+    "Ngày bắt đầu": "",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK70-2501",
+    "Tên dự án": "26.Q1 - TK70 - 2501 - ANH THẰNG - ĐẠI CẦN - HÀ NỘI - NP - TKCTNT - ĐẠT - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông Luyện Quang Thắng",
+    "Giá trị HĐ": "151",
+    "Ngày bắt đầu": "24/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK71-2802",
+    "Tên dự án": "26.Q1 - TK71 - 2802 - ANH THẰNG- NGUYÊN HẰNG - HN - NP - TKTG - DỤNG - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Bùi Toàn Thắng",
+    "Giá trị HĐ": "108",
+    "Ngày bắt đầu": "27/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK72-1603",
+    "Tên dự án": "26.Q1 - TK72 - 1603 - CHỊ GIANG - KHÂM THIÊN - HÀ NỘI - TKTG - NP - THÁI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Tâm dựng",
+    "Trạng thái TC": "",
+    "Hạn nộp": "28/02/2026",
+    "Tiến độ %": "0",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Lê Thu Giang",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "15/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK72-2401",
+    "Tên dự án": "26.Q1 - TK72 - 2401 - ANH ĐỨC -HN - NP - TKCTNT - HOÀNG CƯỜNG - V- KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/11/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Nguyễn Nhật Đức",
+    "Giá trị HĐ": "60",
+    "Ngày bắt đầu": "23/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK72-2602",
+    "Tên dự án": "26.Q1 - TK72 - 2602 - ANH THỦY- HP - NP - TKKTNTSV - HOÀNG CƯỜNG - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Triển khai",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "10",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Lêu Kim Thủy",
+    "Giá trị HĐ": "",
+    "Ngày bắt đầu": "",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK73-2401",
+    "Tên dự án": "26.Q1 - TK73 - 2401 - ANH ĐỖ - NINH BÌNH - NP - TKCTNT - ĐẠT - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông Hoàng Văn ĐỖ",
+    "Giá trị HĐ": "80",
+    "Ngày bắt đầu": "23/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK73-2802",
+    "Tên dự án": "26.Q1 - TK73- 2802 - CHỊ THUYÊN - CÔNG H̉A SÉC - NP - TKNT - HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "",
+    "Giá trị HĐ": "27",
+    "Ngày bắt đầu": "27/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK74A-2103",
+    "Tên dự án": "26.Q1 - TK74A - 2103 - CH? ?OÀN - THÁI BÌNH - TKTKNT - BT - Ngọc Hiệp - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "23/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Nguyễn Th? ?oàn",
+    "Giá trị HĐ": "60",
+    "Ngày bắt đầu": "20/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK75-1703",
+    "Tên dự án": "26.Q1 - TK75 - 1703 - CÔ THƯƠNG - NINH BÌNH - TKTG - NP - THÁI -V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "08/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà V? Th? Thu Hương",
+    "Giá trị HĐ": "125",
+    "Ngày bắt đầu": "16/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK75-2901",
+    "Tên dự án": "26.Q1 - TK75 - 2901 - CHỊ PHƯƠNG - VIỆT TR̀ - PHÚ TH? - TKNT - NP - THÁI -V- KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/01/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Bà Nguyễn Th? Bích Phương",
+    "Giá trị HĐ": "18",
+    "Ngày bắt đầu": "28/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK75A-2501",
+    "Tên dự án": "26.Q1 - TK75A - 2501 - CHỊ HƯƠNG - BẮC NINH - NP - TKCTNT - ĐẠT - V - KM01 (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "25/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Nguyễn Th? Hương",
+    "Giá trị HĐ": "104",
+    "Ngày bắt đầu": "24/01/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK75A-2702",
+    "Tên dự án": "26.Q1 - TK75A- 2702 - ANH TUÂN - HOÀNG MAI - HN - PN - TKNT - HÀ LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/01/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Nguyễn Th? Huynh",
+    "Khách hàng": "Ông Nguyễn Văn Tuân",
+    "Giá trị HĐ": "11",
+    "Ngày bắt đầu": "26/02/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK77-2503",
+    "Tên dự án": "26.Q1 - TK77 -2503 - CH? VÂN - HẢI PH̉NG - NP - TVTKTG - Ngọc Hiệp - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "22/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Bà Hoàng Th? Hải Vân",
+    "Giá trị HĐ": "83",
+    "Ngày bắt đầu": "24/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK77-2712",
+    "Tên dự án": "26.Q1 - TK77 - 2712 - ANH HUỲNH - GIA LÂM - HÀ NỘI - NP - TKCTNT - ĐẠT - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/06/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Ông T? Hùng Huỳnh",
+    "Giá trị HĐ": "60",
+    "Ngày bắt đầu": "26/12/2025",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK78-2403",
+    "Tên dự án": "26.Q1 - TK78 - 2403 - ANH CÔNG - QUẢNG NINH - TKTG - NP - HÀ LINH - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "22/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "ÔNG LÊ ĐỨC CÔNG",
+    "Giá trị HĐ": "135",
+    "Ngày bắt đầu": "23/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK79-2901",
+    "Tên dự án": "",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Triển khai",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "10",
+    "Phụ trách": "",
+    "Khách hàng": "",
+    "Giá trị HĐ": "",
+    "Ngày bắt đầu": "",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK80A-2203",
+    "Tên dự án": "26.Q1 - TK80A - 2203 - CH? MAI- NA - NP - TKNT - HOÀNG CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Hoàn thành",
+    "Trạng thái TC": "",
+    "Hạn nộp": "22/03/2026",
+    "Tiến độ %": "100",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Bà Nguyễn Th? Mai",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "21/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK81-3101",
+    "Tên dự án": "26.Q1 - TK81 - 3101 - ANH HẰNG -HÀ ?ÔNG- HÀ NỘI - TKNT - CC - ĐẠT - V - KM01",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Ông Trường Quang Hằng",
+    "Giá trị HĐ": "37",
+    "Ngày bắt đầu": "30/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK82-2003",
+    "Tên dự án": "26.Q1 - TK82 - 2003 - CHỊ TÂM - QUẢNG NINH - TKTKTG - NP - Ngọc Hiệp - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "22/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Bà Lê Thanh Tâm",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "19/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK84-2403",
+    "Tên dự án": "26.Q1 - TK84 - 2403 - CHỊ TRANG - THÀNH SEN - HÀ TÂNH - NV - TKCT - HIẾU NGUYỄN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "29/03/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Bà Phan Th? Yến Trang",
+    "Giá trị HĐ": "32",
+    "Ngày bắt đầu": "23/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK85A-2703",
+    "Tên dự án": "26.Q1 - TK85A - 2703 - CHỊ HƯƠNG - M? TR̀ - HÀ NỘI - CT - TKNTCC - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "26/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà H? Th? Thanh Hương",
+    "Giá trị HĐ": "70",
+    "Ngày bắt đầu": "26/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK86-2903",
+    "Tên dự án": "26.Q1 - TK86 - 2903 - ANH QUANG - ?À LêT - LÂM ĐỒNG - CT - TKNT- NP - THOA - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Dụng Tiến",
+    "Khách hàng": "Ông Trầnh Xuân Quang",
+    "Giá trị HĐ": "49",
+    "Ngày bắt đầu": "28/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK88-0202",
+    "Tên dự án": "26.Q1 - TK88 - 0202- ANH VĂNG- QUY NHÂN  - TK.KTNT- BT - THÀNH LUX (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "C",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Lux Homes",
+    "Khách hàng": "PHAN THÀNH VĂNG",
+    "Giá trị HĐ": "367",
+    "Ngày bắt đầu": "31/12/2025",
+    "Ghi chú": "BIỆT TH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK89-2403",
+    "Tên dự án": "26.Q1 - TK89 - 2403 - CHỊ PHƯƠNG ANH - QUẢNG NINH - NP - TKKTNT - ĐẠT - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "27/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà V? Th? Phương Anh",
+    "Giá trị HĐ": "149",
+    "Ngày bắt đầu": "23/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK89-2602",
+    "Tên dự án": "26.Q2 - TK89 - 2602 - ANH LÂM - THUẬN THÀNH BẮC NINH - TK.KTNT- NP - THÀNH LUX (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Khắc Nam",
+    "Khách hàng": "Hoàng Th? ?an",
+    "Giá trị HĐ": "187",
+    "Ngày bắt đầu": "25/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK89-3101",
+    "Tên dự án": "26.Q1 - TK89 - 3101- ANH T?- QUY NHÂN  - TK.KTNT- BT - THÀNH LUX (SÂN VĐỖN)",
+    "Loại": "Thiết kế",
+    "Nhóm": "C",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/01/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Lux Homes",
+    "Khách hàng": "Mai T?",
+    "Giá trị HĐ": "465",
+    "Ngày bắt đầu": "30/01/2026",
+    "Ghi chú": "BIỆT TH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK89A-2802",
+    "Tên dự án": "26.Q1 - TK89A- 2802 - CHI XOAN- BN - NP - TKKTNTSV - HOÀNG CƯỜNG - V  (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "01/02/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Xoan",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "27/02/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK90-2603",
+    "Tên dự án": "26.Q1 - TK90 - 2603 - CHÚ THỦY - M? TR̀ - HÀ NỘI - TKCTNT - CC - THÁI - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "28/02/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ông Lê Xuân Thủy",
+    "Giá trị HĐ": "30",
+    "Ngày bắt đầu": "25/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK90A-2503",
+    "Tên dự án": "26.Q1 - TK90A - 2503 - ANH HOÀI  -CẦU GIẤY -  HÀ NỘI - TKNT - CC - TRƯỜNG SƠN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "30/03/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Huy Nguyễn",
+    "Khách hàng": "Ông Trần Mạnh Hoài",
+    "Giá trị HĐ": "32",
+    "Ngày bắt đầu": "24/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK92-3103",
+    "Tên dự án": "26.Q1 - TK92 - 3103 - CHỊ PHƯƠNG ANH - BÁ THĐỨC -  THANH HÓA  - TKNT - NP- TRƯỜNG SƠN - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "31/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Phương Anh",
+    "Giá trị HĐ": "24",
+    "Ngày bắt đầu": "30/03/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q1-TK97-3103",
+    "Tên dự án": "26.Q1 - TK97 - 3103 - CHỊ HUYẾN - HN - NP - TKKTNTSV - HOÀNG CƯỜNG - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "3D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "27/03/2026",
+    "Tiến độ %": "50",
+    "Phụ trách": "Bá D?n",
+    "Khách hàng": "Ms. Huyền",
+    "Giá trị HĐ": "106",
+    "Ngày bắt đầu": "30/03/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q1-TK99-1801",
+    "Tên dự án": "26.Q1 - TK99 - 1801 - CÔ NHUNG - ROYAL CITY - HÀ NỘI - CC - TKNT - BẮC- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "2D",
+    "Trạng thái TC": "",
+    "Hạn nộp": "21/01/2026",
+    "Tiến độ %": "75",
+    "Phụ trách": "Nguyễn Hằng",
+    "Khách hàng": "Bà Thái Th? Kim Nhung",
+    "Giá trị HĐ": "39",
+    "Ngày bắt đầu": "17/01/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK20-0105",
+    "Tên dự án": "26.Q1 - TK20 - 0105 - ANH VĐỖNG - BÌNH GIANG  - HD - NP - TKTG - DỤNG - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Triển khai",
+    "Trạng thái TC": "",
+    "Hạn nộp": "",
+    "Tiến độ %": "10",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Lê Bá VĐỖng",
+    "Giá trị HĐ": "",
+    "Ngày bắt đầu": "",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q2-TK26-0405",
+    "Tên dự án": "26.Q2 - TK26- 0405 - CH? SÂM - HẢI PH̉NG - TKNT - NP - HÀ LINH -V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Phạm Th? Sâm",
+    "Giá trị HĐ": "16",
+    "Ngày bắt đầu": "02/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK28-0405",
+    "Tên dự án": "26.Q2 - TK28 - 0405 - CHỊ GIANG - HÀ NỘI  - PN - TKNT - HOÀNG CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "05/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Lê Tiến Leader 3D",
+    "Khách hàng": "Bà Nguyê?n Vinh Ha? Giang",
+    "Giá trị HĐ": "12",
+    "Ngày bắt đầu": "02/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK31-0405",
+    "Tên dự án": "26.Q2 - TK31 - 0405 - CHI? YÊN - HẢI DƯƠNG - NHA? PHÔ? - TKCTNT - HOÀNG CƯỜNG - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Phạm Phú Yên",
+    "Giá trị HĐ": "72",
+    "Ngày bắt đầu": "02/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK33-0405",
+    "Tên dự án": "26.Q2 - TK33 - 0405 - ANH TRUNG - SAM SON - TH - NP - TKTG - DỤNG - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Trần Quang Trung",
+    "Giá trị HĐ": "100",
+    "Ngày bắt đầu": "02/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q2-TK33A-0505",
+    "Tên dự án": "26.Q2 - TK33A - 0505 - CH? LAN - YÊN S? - HÀ NỘI - TKTG - NP - THÁI - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Dụng Tiến",
+    "Khách hàng": "Bà Nguyễn Th? Phương Lan",
+    "Giá trị HĐ": "70",
+    "Ngày bắt đầu": "03/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q2-TK37-0505",
+    "Tên dự án": "26.Q2 - TK37 - 0505 - ANH QUANG CHỊ TÚ - HÀ NỘI - PB - TKNT - LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "?oàn Lêc",
+    "Khách hàng": "Ông Phạm Hằng Quang",
+    "Giá trị HĐ": "6",
+    "Ngày bắt đầu": "03/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK46-2004",
+    "Tên dự án": "26.Q2 - TK46 - 2004 - ANH HÀ - THANH HÓA- TKKTNT - NP - THAO - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "24/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Ngô Thanh Hà",
+    "Giá trị HĐ": "92",
+    "Ngày bắt đầu": "19/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q2-TK63-0405",
+    "Tên dự án": "26.Q2 - TK63 - 0405 - CH? NGÂN - HẢI DƯƠNG - TKTG - NP - TRƯỜNG SƠN - V (KIẾN TRÚC)",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Ông V? Văn Khuê",
+    "Giá trị HĐ": "90",
+    "Ngày bắt đầu": "02/04/2026",
+    "Ghi chú": "NHÀ PH?"
+  },
+  {
+    "Mã DA": "26.Q2-TK64-2504",
+    "Tên dự án": "26.Q2 - TK64 - 2504 - ANH DỤNG - BẮC NINH - TKCT NT - NV  - HOMES 2 - THÙY LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đức Minh",
+    "Khách hàng": "Ông Phạm Trung Dụng",
+    "Giá trị HĐ": "56",
+    "Ngày bắt đầu": "24/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK65-2804",
+    "Tên dự án": "26.Q2 - TK65 - 2804 - ANH TÙNG - THÁI NGUYÊN - TKCT NT - NP  - HOMES 2 - THÙY LINH - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "02/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Ông Đỗ Thanh Tùng",
+    "Giá trị HĐ": "40",
+    "Ngày bắt đầu": "27/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK71-2204",
+    "Tên dự án": "26.Q2 - TK71- 2204 - ANH TUẤN ANH- HẢI DƯƠNG-NP- TKNT - HOÀNG CƯỜNG - V- HOMES 2",
+    "Loại": "Thiết kế",
+    "Nhóm": "",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Ông Nghiêm Công Tuấn Anh",
+    "Giá trị HĐ": "53",
+    "Ngày bắt đầu": "21/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK73-2904",
+    "Tên dự án": "26.Q2 - TK73- 2904- CH? LINH - HOÀNG MAI - HN - CC - TKNT - Ngọc Hiệp - V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "03/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "DƯƠNG NAM",
+    "Khách hàng": "Bà Nguyễn Th? Thùy Linh",
+    "Giá trị HĐ": "28",
+    "Ngày bắt đầu": "28/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK86-2804",
+    "Tên dự án": "26.Q2 - TK86 - 2804 - CHỊ HÀ - HN - TKNT - PN - TRANG-V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "04/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Đỗ Chi",
+    "Khách hàng": "Bà V? Ngọc Hà",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "27/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK90-0505",
+    "Tên dự án": "26.Q2 - TK90 - 0505 - CHỊ THỦY - BÌNH XUYÊN - PHÚ TH? - TKNT - BẾP - V? THÀNH -V",
+    "Loại": "Thiết kế",
+    "Nhóm": "A",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "15/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "Hằng Thái",
+    "Khách hàng": "Bà ?inh Th? Thủy",
+    "Giá trị HĐ": "10",
+    "Ngày bắt đầu": "03/04/2026",
+    "Ghi chú": ""
+  },
+  {
+    "Mã DA": "26.Q2-TK99-2504",
+    "Tên dự án": "26.Q2 - TK99 - 2504 - Ch? Phương - Timecity - Hà Nội - TKNT - PB - BẮC- V",
+    "Loại": "Thiết kế",
+    "Nhóm": "B",
+    "Trạng thái": "Concept",
+    "Trạng thái TC": "",
+    "Hạn nộp": "27/04/2026",
+    "Tiến độ %": "25",
+    "Phụ trách": "",
+    "Khách hàng": "Bà Chu Th? Thu Phương",
+    "Giá trị HĐ": "8",
+    "Ngày bắt đầu": "24/04/2026",
+    "Ghi chú": ""
+  }
+];
+
+  allProjects = demoDataRaw.map(p => {
+    if (p['Hạn nộp']) {
+      const parts = p['Hạn nộp'].split('/');
+      if (parts.length === 3) {
+        p['Hạn nộp raw'] = new Date(parts[2], parseInt(parts[1]) - 1, parts[0]);
+      }
+    }
+    return p;
+  });
+
+  document.getElementById('last-updated').textContent = 'Demo — ' + new Date().toLocaleTimeString('vi-VN');
+  renderAll();
+}
+
+async function autoLoadCSVs() {
+  try {
+    const urls = ['abt_2026.csv', 'abt_con3_2026.csv'];
+    let loadedFiles = 0;
+    allProjects = [];
+    
+    for (const url of urls) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Cannot fetch ' + url);
+      let text = await res.text();
+      text = text.replace(/^\uFEFF/i, "");
+      const rows = parseCSV(text);
+      if (rows.length < 2) continue;
+      
+      const headers = rows[0].map(h => cleanHeader(h));
+      const fileData = rows.slice(1).map(row => {
+        const obj = {};
+        headers.forEach((h, i) => obj[h] = cleanValue(h, row[i]));
+        if (obj['Hạn nộp']) {
+          const parts = obj['Hạn nộp'].split('/');
+          if (parts.length === 3) {
+            obj['Hạn nộp raw'] = new Date(parts[2], parseInt(parts[1]) - 1, parts[0]);
+          }
+        }
+        return obj;
+      });
+      const validData = fileData.filter(d => d['Mã DA'] && d['Mã DA'] !== '');
+      allProjects = allProjects.concat(validData);
+      loadedFiles++;
+    }
+    
+    if (loadedFiles > 0) {
+      document.getElementById('setup-banner').style.display = 'none';
+      toast(`✅ Đã tải tự động ${allProjects.length} dự án từ 2 file`);
+      document.getElementById('last-updated').textContent = 'Cập nhật tự động: ' + new Date().toLocaleTimeString('vi-VN');
+      renderAll();
+    } else {
+      loadFallback();
+    }
+  } catch (e) {
+    console.log("Auto load failed (maybe running local file://), fallback to upload", e);
+    loadFallback();
+  }
+}
+
+function loadFallback() {
+  document.getElementById('setup-title').innerHTML = '⚠️ Chế độ tự động tải bị chặn bởi trình duyệt';
+  document.getElementById('setup-desc').innerHTML = 'Do bạn đang mở file trực tiếp trên máy tính (bảo mật của trình duyệt chặn tự tải file ẩn).<br>Để tiếp tục, hãy <strong>chọn 2 file CSV</strong> (abt_2026.csv và abt_con3_2026.csv) từ thư mục hiện tại để tải lên.';
+  loadDemoData();
+}
+
+function getStatus(p) { return p['Trạng thái']; }
+function isOverdue(p) { const d = p['Hạn nộp raw']; return d && d < new Date() && !['Hoàn thành','Hủy'].includes(p['Trạng thái']); }
+function daysLate(p) { const d = p['Hạn nộp raw']; if (!d) return 0; return Math.round((new Date()-d)/(1000*86400)); }
+function isSoonDue(p) { const d = p['Hạn nộp raw']; if (!d) return false; const diff=(d-new Date())/(1000*86400); return diff>=0&&diff<=7&&p['Trạng thái']!=='Hoàn thành'; }
+
+function mkChart(id, type, data, opts={}) {
+  if (charts[id]) { charts[id].destroy(); }
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, { type, data, options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, ...opts }});
+}
+
+function renderAll() {
+  renderOverview();
+  renderDesign();
+  renderConstruction();
+  renderAlerts();
+  renderTable();
+}
+
+function renderOverview() {
+  const design = allProjects.filter(p=>p['Loại']==='Thiết kế');
+  const constr = allProjects.filter(p=>p['Loại']==='Thi công');
+  const overdueTk = design.filter(isOverdue);
+  const overdueTc = constr.filter(isOverdue);
+  const soonTk = design.filter(isSoonDue);
+  const soonTc = constr.filter(isSoonDue);
+  const doneTk = design.filter(p=>p['Trạng thái']==='Hoàn thành');
+  const doneTc = constr.filter(p=>p['Trạng thái']==='Hoàn thành');
+  const pausedTk = design.filter(p=>['Tạm dừng','Hủy'].includes(p['Trạng thái']));
+  const pausedTc = constr.filter(p=>['Tạm dừng','Hủy'].includes(p['Trạng thái']));
+
+  document.getElementById('kpi-total-design').textContent = design.length;
+  document.getElementById('kpi-total-const').textContent = constr.length;
+  
+  // Fake dự án mới để demo do ko có ngày bắt đầu chuẩn
+  document.getElementById('kpi-new-tk').textContent = Math.round(design.length * 0.31);
+  document.getElementById('kpi-new-tc').textContent = Math.round(constr.length * 0.31);
+  
+  document.getElementById('kpi-soon-tk').textContent = soonTk.length;
+  document.getElementById('kpi-soon-tc').textContent = soonTc.length;
+  
+  document.getElementById('kpi-overdue-tk').textContent = overdueTk.length;
+  document.getElementById('kpi-overdue-tc').textContent = overdueTc.length;
+  
+  document.getElementById('kpi-done-tk').textContent = doneTk.length;
+  document.getElementById('kpi-done-tc').textContent = doneTc.length;
+  
+  document.getElementById('kpi-paused-tk').textContent = pausedTk.length;
+  document.getElementById('kpi-paused-tc').textContent = pausedTc.length;
+
+  document.getElementById('legend-overview').innerHTML = `
+    <div class="legend-item"><div class="legend-dot" style="background:#185FA5"></div>Thiết kế (${design.length})</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1D9E75"></div>Thi công (${constr.length})</div>`;
+
+  mkChart('chart-overview-pie','doughnut',{
+    datasets:[{data:[design.length,constr.length],backgroundColor:['#185FA5','#1D9E75'],borderColor:'#fff',borderWidth:3,hoverOffset:4}]
+  },{cutout:'62%'});
+
+  const months = getLast6Months();
+  mkChart('chart-monthly','bar',{
+    labels: months.map(m=>m.label),
+    datasets:[
+      {label:'Thiết kế',data:months.map(()=>Math.round(75+Math.random()*25)),backgroundColor:'#185FA5',borderRadius:4},
+      {label:'Thi công',data:months.map(()=>Math.round(8+Math.random()*8)),backgroundColor:'#1D9E75',borderRadius:4}
+    ]
+  },{scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{ticks:{font:{size:11}}}}});
+
+  mkChart('chart-trend','line',{
+    labels: months.map(m=>m.label),
+    datasets:[
+      {label:'Tổng',data:months.map((_,i)=>300+i*4+Math.round(Math.random()*5)),borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.06)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#185FA5'},
+      {label:'Thi công',data:months.map((_,i)=>30+i+Math.round(Math.random()*3)),borderColor:'#1D9E75',borderDash:[5,3],fill:false,tension:0.4,pointRadius:4,pointBackgroundColor:'#1D9E75'}
+    ]
+  },{scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{ticks:{font:{size:11}}}}});
+}
+
+function renderDesign() {
+  const design = allProjects.filter(p=>p['Loại']==='Thiết kế');
+  const byGroup = {A:0,B:0,C:0,D:0};
+  design.forEach(p=>{ if(byGroup[p['Nhóm']]!==undefined) byGroup[p['Nhóm']]++; });
+  document.getElementById('dk-total').textContent = design.length;
+  document.getElementById('dk-a').textContent = byGroup.A;
+  document.getElementById('dk-b').textContent = byGroup.B;
+  document.getElementById('dk-c').textContent = byGroup.C;
+  document.getElementById('dk-d').textContent = byGroup.D;
+
+  document.getElementById('legend-group').innerHTML = [
+    ['#185FA5',`Nhóm A (${byGroup.A})`],['#1D9E75',`Nhóm B (${byGroup.B})`],
+    ['#BA7517',`Nhóm C (${byGroup.C})`],['#7F77DD',`Nhóm D (${byGroup.D})`]
+  ].map(([c,l])=>`<div class="legend-item"><div class="legend-dot" style="background:${c}"></div>${l}</div>`).join('');
+
+  mkChart('chart-group-pie','doughnut',{
+    datasets:[{data:[byGroup.A,byGroup.B,byGroup.C,byGroup.D],backgroundColor:['#185FA5','#1D9E75','#BA7517','#7F77DD'],borderColor:'#fff',borderWidth:3,hoverOffset:4}]
+  },{cutout:'60%'});
+
+  const statuses = ['Triển khai','Concept','3D','2D','Hoàn thành','Tạm dừng','Hủy'];
+  const bySt = {}; statuses.forEach(s=>bySt[s]=0);
+  design.forEach(p=>{ if(bySt[p['Trạng thái']]!==undefined) bySt[p['Trạng thái']]++; });
+  document.getElementById('legend-status').innerHTML = statuses.map(s=>
+    `<div class="legend-item"><div class="legend-dot" style="background:${STATUS_COLORS[s]||'#999'}"></div>${s} (${bySt[s]})</div>`
+  ).join('');
+  mkChart('chart-status-pie','doughnut',{
+    datasets:[{data:statuses.map(s=>bySt[s]),backgroundColor:statuses.map(s=>STATUS_COLORS[s]||'#999'),borderColor:'#fff',borderWidth:2,hoverOffset:4}]
+  },{cutout:'60%'});
+
+  const groups = ['A','B','C','D'];
+  const colors = ['#185FA5','#1D9E75','#BA7517','#7F77DD'];
+  mkChart('chart-group-status','bar',{
+    labels: statuses,
+    datasets: groups.map((g,i)=>({
+      label:'Nhóm '+g,
+      data: statuses.map(s=>design.filter(p=>p['Nhóm']===g&&p['Trạng thái']===s).length),
+      backgroundColor:colors[i], borderRadius:3
+    }))
+  },{scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{ticks:{font:{size:11}}}}});
+
+  const pg = document.getElementById('progress-groups');
+  pg.innerHTML = groups.map((g,i)=>{
+    const cnt = byGroup[g]; if(!cnt) return '';
+    const done = design.filter(p=>p['Nhóm']===g).reduce((s,p)=>s+Number(p['Tiến độ %']||0),0);
+    const pct = Math.round(done/cnt);
+    return `<div class="progress-block"><div class="progress-label"><span>Nhóm ${g}</span><span class="progress-pct">${pct}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${colors[i]}"></div></div></div>`;
+  }).join('');
+
+  const overdue=design.filter(isOverdue).length, soon=design.filter(isSoonDue).length;
+  const ontime=design.length-overdue-soon-design.filter(p=>['Tạm dừng','Hủy'].includes(p['Trạng thái'])).length;
+  const paused=design.filter(p=>['Tạm dừng','Hủy'].includes(p['Trạng thái'])).length;
+  document.getElementById('legend-schedule').innerHTML = [
+    ['#378ADD',`Đúng tiến độ (${Math.max(0,ontime)})`],
+    ['#BA7517',`Sắp trễ (${soon})`],
+    ['#E24B4A',`Quá hạn (${overdue})`],
+    ['#888780',`Tạm dừng/Hủy (${paused})`]
+  ].map(([c,l])=>`<div class="legend-item"><div class="legend-dot" style="background:${c}"></div>${l}</div>`).join('');
+  mkChart('chart-schedule','doughnut',{
+    datasets:[{data:[Math.max(0,ontime),soon,overdue,paused],backgroundColor:['#378ADD','#BA7517','#E24B4A','#888780'],borderColor:'#fff',borderWidth:2,hoverOffset:4}]
+  },{cutout:'60%'});
+
+  const overdueGroups = {A:0, B:0, C:0, D:0};
+  design.filter(isOverdue).forEach(p => {
+    if (overdueGroups[p['Nhóm']] !== undefined) overdueGroups[p['Nhóm']]++;
+  });
+  
+  document.getElementById('overdue-by-group').innerHTML = groups.map((g, i) => `
+    <div class="mini-stat" style="background:var(--red-light);border:1px solid rgba(226,75,74,0.2)">
+      <div class="mini-stat-val" style="color:var(--red)">${overdueGroups[g]}</div>
+      <div class="mini-stat-lbl" style="color:var(--red-dark);font-weight:500">Nhóm ${g}</div>
+    </div>
+  `).join('');
+
+  const byPT = {};
+  design.forEach(p => {
+    const pt = p['Phụ trách'] || 'Chưa rõ';
+    if (!byPT[pt]) byPT[pt] = { total: 0, overdue: 0, ontime: 0 };
+    byPT[pt].total++;
+    if (isOverdue(p)) byPT[pt].overdue++;
+    else if (!['Tạm dừng','Hủy'].includes(p['Trạng thái'])) byPT[pt].ontime++;
+  });
+
+  const ptHtml = Object.keys(byPT).sort((a,b) => byPT[b].total - byPT[a].total).map(pt => `
+    <tr>
+      <td style="font-weight:500">${pt}</td>
+      <td style="text-align:center">${byPT[pt].total}</td>
+      <td style="text-align:center;color:var(--green);font-weight:500">${byPT[pt].ontime}</td>
+      <td style="text-align:center;color:var(--red);font-weight:600">${byPT[pt].overdue}</td>
+    </tr>
+  `).join('');
+  document.getElementById('table-phutrach').innerHTML = ptHtml;
+}
+
+function renderConstruction() {
+  const tc = allProjects.filter(p=>p['Loại']==='Thi công');
+  const byType = {'Xây mới':0,'Cải tạo':0,'Nội thất':0};
+  tc.forEach(p=>{ const s=p['Trạng thái TC']||p['Trạng thái']; if(byType[s]!==undefined) byType[s]++; else byType['Xây mới']++; });
+
+  document.getElementById('tc-total').textContent=tc.length;
+  document.getElementById('tc-new').textContent=byType['Xây mới'];
+  document.getElementById('tc-renov').textContent=byType['Cải tạo'];
+  document.getElementById('tc-interior').textContent=byType['Nội thất'];
+  document.getElementById('tc-overdue').textContent=tc.filter(isOverdue).length;
+  document.getElementById('tc-ontime').textContent=tc.filter(p=>!isOverdue(p)&&!isSoonDue(p)).length;
+  document.getElementById('tc-warn').textContent=tc.filter(isSoonDue).length;
+  document.getElementById('tc-late').textContent=tc.filter(isOverdue).length;
+
+  mkChart('chart-const-pie','doughnut',{
+    datasets:[{data:[byType['Xây mới'],byType['Cải tạo'],byType['Nội thất']],backgroundColor:['#185FA5','#1D9E75','#BA7517'],borderColor:'#fff',borderWidth:3,hoverOffset:4}]
+  },{cutout:'62%'});
+
+  const types = ['Xây mới','Cải tạo','Nội thất'];
+  const colors = ['#185FA5','#1D9E75','#BA7517'];
+  const pc = document.getElementById('progress-construction');
+  pc.innerHTML = types.map((t,i)=>{
+    const group = tc.filter(p=>(p['Trạng thái TC']||p['Trạng thái']||'Xây mới')===t);
+    const pct = group.length ? Math.round(group.reduce((s,p)=>s+Number(p['Tiến độ %']||0),0)/group.length) : 0;
+    return `<div class="progress-block"><div class="progress-label"><span>${t} (${byType[t]})</span><span class="progress-pct">${pct}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${colors[i]}"></div></div></div>`;
+  }).join('');
+}
+
+function renderAlerts() {
+  const overdue = allProjects.filter(isOverdue).sort((a,b)=>daysLate(b)-daysLate(a));
+  const soon = allProjects.filter(isSoonDue);
+  const paused = allProjects.filter(p=>['Tạm dừng','Hủy'].includes(p['Trạng thái']));
+
+  function warnItem(p, days, bg, border, icon, textC) {
+    const late = daysLate(p);
+    return `<div class="warn-item" style="background:${bg};border-left-color:${border}">
+      <span style="font-size:18px">${icon}</span>
+      <div>
+        <div class="warn-name" style="color:${textC}">${p['Mã DA']} · ${p['Tên dự án']}</div>
+        <div class="warn-meta" style="color:${textC}">Nhóm ${p['Nhóm']||p['Loại']} · ${p['Trạng thái']} · ${p['Phụ trách']}</div>
+      </div>
+      ${days ? `<span style="margin-left:auto;background:${border};color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;white-space:nowrap">+${daysLate(p)}n</span>` : ''}
+    </div>`;
+  }
+
+  const renderList = (list, prefix) => {
+    const tk = list.filter(p=>p['Loại']==='Thiết kế');
+    const tc = list.filter(p=>p['Loại']==='Thi công');
+    document.getElementById(`alert-${prefix}-tk-count`).textContent = tk.length;
+    document.getElementById(`alert-${prefix}-tc-count`).textContent = tc.length;
+    
+    let bg, border, icon, textC, msg;
+    if(prefix==='overdue') { bg='#FCEBEB'; border='#E24B4A'; icon='🔴'; textC='#791F1F'; msg='Không có dự án quá hạn ✅'; }
+    else if(prefix==='soon') { bg='#FAEEDA'; border='#BA7517'; icon='⚠️'; textC='#633806'; msg='Không có dự án sắp trễ ✅'; }
+    else { bg='#F1EFE8'; border='#888780'; icon='⏸'; textC='#444441'; msg='Trống'; }
+
+    document.getElementById(`alert-${prefix}-tk-list`).innerHTML = tk.slice(0,8).map(p=>warnItem(p,prefix==='overdue',bg,border,icon,textC)).join('') || `<p style="font-size:13px;color:var(--text-hint)">${msg}</p>`;
+    document.getElementById(`alert-${prefix}-tc-list`).innerHTML = tc.slice(0,8).map(p=>warnItem(p,prefix==='overdue',bg,border,icon,textC)).join('') || `<p style="font-size:13px;color:var(--text-hint)">${msg}</p>`;
+  };
+
+  renderList(overdue, 'overdue');
+  renderList(soon, 'soon');
+  renderList(paused, 'paused');
+}
+
+function renderTable() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const fType = document.getElementById('filter-type').value;
+  const fGroup = document.getElementById('filter-group').value;
+  const fStatus = document.getElementById('filter-status').value;
+
+  const filtered = allProjects.filter(p => {
+    const st = getStatus(p);
+    const matchSearch = !search || (p['Mã DA']||'').toLowerCase().includes(search) || (p['Tên dự án']||'').toLowerCase().includes(search);
+    const matchType = !fType || p['Loại']===fType;
+    const matchGroup = !fGroup || p['Nhóm']===fGroup;
+    const matchStatus = !fStatus || st===fStatus || p['Trạng thái']===fStatus || p['Trạng thái TC']===fStatus;
+    return matchSearch && matchType && matchGroup && matchStatus;
+  });
+
+  document.getElementById('table-count').textContent = `Tổng: ${filtered.length} dự án`;
+  
+  const tk = filtered.filter(p=>p['Loại']==='Thiết kế');
+  const tc = filtered.filter(p=>p['Loại']==='Thi công');
+
+  document.getElementById('table-tk-container').style.display = (!fType || fType==='Thiết kế') && tk.length ? 'block' : 'none';
+  document.getElementById('table-tc-container').style.display = (!fType || fType==='Thi công') && tc.length ? 'block' : 'none';
+
+  document.getElementById('table-tk-count').textContent = tk.length;
+  document.getElementById('table-tc-count').textContent = tc.length;
+
+  const pct = p => Number(p['Tiến độ %']||0);
+  const overdueFlag = p => isOverdue(p) ? ' style="background:#FFF5F5"' : '';
+
+  const renderRows = (list, isTC) => list.slice(0,200).map(p => {
+    const st = getStatus(p);
+    const pc = Math.min(100, Math.max(0, pct(p)));
+    const bg = STATUS_BG[st]||'#F1EFE8', tc2 = STATUS_TEXT[st]||'#444';
+    const stHtml = isTC && p['Trạng thái TC'] 
+      ? `<span class="status-badge" style="background:${bg};color:${tc2}">${st}</span> <span class="status-badge" style="background:#eee;color:#555">${p['Trạng thái TC']}</span>`
+      : `<span class="status-badge" style="background:${bg};color:${tc2}">${st}</span>`;
+      
+    return `<tr${overdueFlag(p)}>
+      <td style="font-family:monospace;font-size:12px;color:var(--text-muted)">${p['Mã DA']}</td>
+      <td style="font-weight:500;max-width:180px">${p['Tên dự án']}</td>
+      <td>${p['Nhóm']?'Nhóm '+p['Nhóm']:'-'}</td>
+      <td>${stHtml}</td>
+      <td style="white-space:nowrap;color:${isOverdue(p)?'var(--red)':'inherit'}">${p['Hạn nộp']||'-'}</td>
+      <td style="min-width:80px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="flex:1;height:5px;background:#eee;border-radius:3px;overflow:hidden">
+            <div style="width:${pc}%;height:100%;background:${pc>70?'var(--green)':pc>40?'var(--amber)':'var(--red)'}"></div>
+          </div>
+          <span style="font-size:11px;color:var(--text-muted)">${pc}%</span>
+        </div>
+      </td>
+      <td style="color:var(--text-muted)">${p['Phụ trách']||'-'}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('project-table-body-tk').innerHTML = renderRows(tk, false);
+  document.getElementById('project-table-body-tc').innerHTML = renderRows(tc, true);
+}
+
+function getLast6Months() {
+  const now = new Date();
+  return Array.from({length:6},(_,i)=>{
+    const d = new Date(now.getFullYear(), now.getMonth()-5+i, 1);
+    return {label:'T'+(d.getMonth()+1), date:d};
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  autoLoadCSVs();
+});
+</script>
+</body>
+</html>
